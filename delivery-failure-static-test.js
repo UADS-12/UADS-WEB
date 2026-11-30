@@ -1,0 +1,24 @@
+const fs=require('fs'),assert=require('assert');
+const s=fs.readFileSync('server.js','utf8'),u=fs.readFileSync('public/app.html','utf8');let n=0;
+function c(name,ok){assert.ok(ok,name);n++;console.log('PASS',name)}
+c('delivery attempts table persists outcomes',/CREATE TABLE IF NOT EXISTS delivery_attempts/.test(s));
+c('admin-only failure endpoint exists',/delivery-failure',A/.test(s));
+c('only verified paid orders can record failure',/Only server-verified paid orders can have a delivery attempt recorded/.test(s));
+c('failure reason is allow-listed',/const allowed=\['Recipient number issue','Network or supplier issue','Bundle unavailable','Delivery not confirmed','Other'\]/.test(s));
+c('failure notes are bounded',/clean\(req\.body\.notes,500\)/.test(s));
+c('failed attempts are recorded with actor and timestamp',/INSERT INTO delivery_attempts\(order_id,outcome,reason,notes,actor,at\)/.test(s));
+c('failure does not overwrite payment status',/UPDATE orders SET status='Processing',delivery_status='Failed'/.test(s));
+c('customer is notified of investigation',/Delivery update/.test(s));
+c('manual retry endpoint exists',/delivery-retry',A/.test(s));
+c('retry only allowed after delivery failure',/o\.delivery_status!=='Failed'/.test(s));
+c('retry requires explanatory note',/Enter a short note explaining the manual retry/.test(s));
+c('retry returns order to manual queue',/delivery_status='Pending'/.test(s));
+c('retry creates separate attempt history',/outcome,reason,notes,actor,at\) VALUES\(\?,'Retry requested'/.test(s));
+c('retry notifies customer without claiming delivery',/does not mean delivery is complete/.test(s));
+c('admin can view delivery attempt history',/delivery-attempts',A/.test(s));
+c('admin UI offers failure capture',/showDeliveryFailure/.test(u));
+c('admin UI offers retry action',/showDeliveryRetry/.test(u));
+c('UI confirms before recording failure',/Record this failed delivery attempt and notify the customer/.test(u));
+c('UI confirms before retry',/Return this order to the manual delivery queue/.test(u));
+c('UI clearly states retry does not send data',/It does not send data/.test(u));
+console.log(`\n${n}/${n} delivery-failure checks passed.`);

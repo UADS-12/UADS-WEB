@@ -1,0 +1,23 @@
+{
+  "name": "uads",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UNIQUE AND AUTHORISED DATA SHOP website prototype",
+  "scripts": {
+    "start": "node server.js",
+    "test": "npm run test:static && npm run test:sqlite",
+    "test:static": "node --check server.js && node --check app-browser-check.js && node --check index-browser-check.js && node delivery-confirmation-static-test.js && node delivery-failure-static-test.js && node delivery-dispute-static-test.js && node backup-ui-static-test.js",
+    "test:sqlite": "node delivery-dispute-sql-test.js && node backup-sqlite-smoke-test.js",
+    "test:delivery": "node delivery-confirmation-static-test.js",
+    "test:delivery-failure": "node delivery-failure-static-test.js",
+    "test:disputes": "node delivery-dispute-static-test.js && node delivery-dispute-sql-test.js",
+    "test:backup": "node backup-ui-static-test.js && node backup-sqlite-smoke-test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0"
+  }
+}

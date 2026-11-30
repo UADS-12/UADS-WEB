@@ -1,0 +1,24 @@
+const fs=require('fs'),assert=require('assert');
+const server=fs.readFileSync('server.js','utf8'),ui=fs.readFileSync('public/app.html','utf8');
+let passed=0;function check(name,condition){assert.ok(condition,name);passed++;console.log('PASS',name)}
+check('delivery fields added to fresh order schema',/delivered_at TEXT,delivered_by TEXT,delivery_reference TEXT,delivery_notes TEXT/.test(server));
+check('existing databases receive safe column migrations',/for\(const col of \['delivered_at TEXT','delivered_by TEXT','delivery_reference TEXT','delivery_notes TEXT'\]/.test(server));
+check('admin-only delivery confirmation route exists',/app\.patch\('\/api\/admin\/orders\/:ref\/delivery-confirmation',A/.test(server));
+check('paid verification required before confirming',/if\(o\.payment_status!=='Paid'\)return bad\(res,'Delivery can only be confirmed after server-verified payment\.'/i.test(server));
+check('closed order states are rejected',/o\.status==='Refunded'\|\|o\.status==='Cancelled'\|\|o\.status==='Failed'/.test(server));
+check('duplicate delivery confirmation is rejected',/if\(o\.delivery_status==='Delivered'\|\|o\.status==='Delivered'\)/.test(server));
+check('reference/detail required',/deliveryRef\.length<3/.test(server));
+check('transaction begins before write',/BEGIN IMMEDIATE/.test(server));
+check('delivery write conditional on Paid and not already Delivered',/WHERE id=\? AND payment_status='Paid' AND delivery_status<>'Delivered'/.test(server));
+check('timestamp and actor persisted',/delivered_at=\?,delivered_by=\?/.test(server));
+check('delivery event recorded',/INSERT INTO order_events\(order_id,status,actor,at\) VALUES\(\?,\?,\?,\?\).*'Delivered'/.test(server));
+check('audit log action recorded',/delivery_confirmed/.test(server));
+check('customer notification generated',/notify\(o\.customer_id,'Order delivered'/.test(server));
+check('endpoint states manual confirmation does not send data',/does not send data or verify network delivery independently/.test(server));
+check('admin UI offers manual confirm only for verified-paid open orders',/o\.payment_status==='Paid'&&!\['Delivered','Refunded','Cancelled','Failed'\]\.includes\(o\.status\)/.test(ui));
+check('UI requires operator confirmation dialog',/Confirm that this order was actually delivered\?/.test(ui));
+check('UI requires confirmation detail and optional notes',/delivery_reference:detail,delivery_notes:notes/.test(ui));
+check('customer tracking shows event timeline',/Order timeline/.test(ui));
+check('tracking endpoint only exposes public status/time events',/history:q\('SELECT status,at FROM order_events/.test(server));
+check('delivered timestamp shown to customer/admin',/delivered_at/.test(ui));
+console.log(`\n${passed}/${passed} delivery confirmation checks passed.`);

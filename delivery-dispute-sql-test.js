@@ -1,0 +1,15 @@
+const fs=require('fs'),assert=require('assert');const {DatabaseSync}=require('node:sqlite');
+const src=fs.readFileSync('server.js','utf8');const schema=src.match(/db\.exec\(`([\s\S]*?)`\);/)[1];
+const db=new DatabaseSync(':memory:');db.exec(schema);
+const cols=db.prepare('PRAGMA table_info(delivery_disputes)').all().map(x=>x.name);
+for(const c of ['dispute_ref','order_id','customer_id','reason','details','status','admin_note','created_at','updated_at','resolved_at'])assert.ok(cols.includes(c),'missing '+c);
+db.exec("INSERT INTO customers(id,name,phone,pass_hash,created_at) VALUES('c1','Customer','0240000000','x','2026-01-01')");
+db.exec("INSERT INTO products(gb) VALUES(1)");
+db.exec("INSERT INTO orders(id,ref,customer_id,gb,recipient,amount,status,payment_status,delivery_status,created_at) VALUES('o1','UADS-TEST','c1',1,'0240000000',5,'Delivered','Paid','Delivered','2026-01-01')");
+db.exec("INSERT INTO delivery_disputes(dispute_ref,order_id,customer_id,reason,details,created_at,updated_at) VALUES('DSP-ONE','o1','c1','Data not received','Customer reports no data received','2026-01-01','2026-01-01')");
+let blocked=false;try{db.exec("INSERT INTO delivery_disputes(dispute_ref,order_id,customer_id,reason,details,created_at,updated_at) VALUES('DSP-TWO','o1','c1','Other','Another active dispute','2026-01-01','2026-01-01')")}catch(e){blocked=/UNIQUE constraint failed/.test(e.message)}assert.ok(blocked,'active duplicate dispute should be blocked');
+db.exec("UPDATE delivery_disputes SET status='Resolved' WHERE dispute_ref='DSP-ONE'");
+db.exec("INSERT INTO delivery_disputes(dispute_ref,order_id,customer_id,reason,details,created_at,updated_at) VALUES('DSP-TWO','o1','c1','Other','A later report after closure','2026-01-02','2026-01-02')");
+assert.equal(db.prepare("SELECT COUNT(*) n FROM delivery_disputes").get().n,2);
+assert.equal(db.prepare("SELECT status FROM orders WHERE id='o1'").get().status,'Delivered');
+db.close();console.log('PASS dispute schema, unique-active rule, reopening after closure, and order-status preservation');
