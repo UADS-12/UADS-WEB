@@ -124,7 +124,7 @@ document.getElementById('trackform').onsubmit=async e=>{
  if(!ref){out.innerHTML='<div class="msg err">Enter your order reference first.</div>';return;}
  out.innerHTML='<div class="msg">Checking your order…</div>';
  const r=await api('/track/'+encodeURIComponent(ref));
- out.innerHTML=r.ok?'<div class="msg"><b>'+esc(r.j.ref)+'</b><br>Bundle: '+r.j.gb+'GB<br>Order status: <b>'+esc(r.j.status)+'</b><br>Delivery status: '+esc(r.j.delivery_status)+'<br>Order date: '+esc(new Date(r.j.created_at).toLocaleString())+'</div>':'<div class="msg err">'+esc(r.j.error||'Order not found. Check the reference and try again.')+'</div>';
+ out.innerHTML=r.ok?'<div class="msg"><b>'+esc(r.j.ref)+'</b><br>Bundle: '+r.j.gb+'GB<br>Order status: <b>'+esc(r.j.status)+'</b><br>Delivery status: '+esc(r.j.delivery_status)+'<br>Payment confirmed: '+esc(r.j.payment_confirmed_at?new Date(r.j.payment_confirmed_at).toLocaleString():'Not yet')+'<br>Delivery started: '+esc(r.j.delivery_started_at?new Date(r.j.delivery_started_at).toLocaleString():'Not yet')+'<br>Delivered: '+esc(r.j.delivered_at?new Date(r.j.delivered_at).toLocaleString():'Not yet')+'<br>Time since payment: '+esc(r.j.elapsedSeconds==null?'—':durationText(r.j.elapsedSeconds))+(r.j.deliverySeconds==null?'':'<br>Delivery processing time: '+esc(durationText(r.j.deliverySeconds)))+'<br>Order date: '+esc(new Date(r.j.created_at).toLocaleString())+'</div>':'<div class="msg err">'+esc(r.j.error||'Order not found. Check the reference and try again.')+'</div>';
 };
 
 loadCatalogue();
