@@ -38,14 +38,7 @@ section{padding:clamp(30px,5vw,58px) 0}section.soft{background:var(--soft)}.sect
 <label for="check-number">Receiving phone number</label>
 <input id="check-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567 or +233241234567" maxlength="16" aria-describedby="number-status">
 <p id="number-status" role="status" aria-live="polite"></p>
-<div id="recipient-check-details" class="box" hidden aria-live="polite" style="margin-top:10px">
- <b>Verification results</b>
- <p id="recipient-format-result" style="margin:.4rem 0">Number format: not checked</p>
- <p id="recipient-network-result" style="margin:.4rem 0">Network: not checked</p>
- <p id="recipient-active-result" style="margin:.4rem 0">SIM activity: cannot be confirmed here</p>
- <p id="recipient-eligibility-result" style="margin:.4rem 0">Data eligibility: cannot be confirmed here</p>
-</div>
-<p class="note">UADS can check number format and a likely network from the prefix. It cannot confirm whether the SIM is active, who owns it, or whether it can receive a bundle without an authorised supplier/network verification service. Number portability can make prefix-based network guesses wrong.</p>
+<p class="note">This automatic check is not a live subscriber or data-eligibility verification. Mobile number portability means a prefix alone cannot confirm the current network.</p>
 </div>
 <h2>MTN data bundles</h2>
 <p class="note" id="pricenote">Prices are set by the shop owner and are not published yet. Bundles open for ordering once prices are added.</p>
@@ -142,32 +135,19 @@ document.getElementById('trackform').onsubmit=async e=>{
  out.innerHTML=r.ok?'<div class="msg"><b>'+esc(r.j.ref)+'</b><br>Bundle: '+r.j.gb+'GB<br>Order status: <b>'+esc(r.j.status)+'</b><br>Delivery status: '+esc(r.j.delivery_status)+'<br>Payment confirmed: '+esc(r.j.payment_confirmed_at?new Date(r.j.payment_confirmed_at).toLocaleString():'Not yet')+'<br>Delivery started: '+esc(r.j.delivery_started_at?new Date(r.j.delivery_started_at).toLocaleString():'Not yet')+'<br>Delivered: '+esc(r.j.delivered_at?new Date(r.j.delivered_at).toLocaleString():'Not yet')+'<br>Time since payment: '+esc(r.j.elapsedSeconds==null?'—':durationText(r.j.elapsedSeconds))+(r.j.deliverySeconds==null?'':'<br>Delivery processing time: '+esc(durationText(r.j.deliverySeconds)))+'<br>Order date: '+esc(new Date(r.j.created_at).toLocaleString())+'</div>':'<div class="msg err">'+esc(r.j.error||'Order not found. Check the reference and try again.')+'</div>';
 };
 
-// Automatic receiving-number pre-check. Live subscriber/eligibility checks require an authorised supplier API.
+// Automatic receiving-number format and MTN prefix check (no Verify button).
 (function(){
  const input=document.getElementById('check-number'),status=document.getElementById('number-status');
- const details=document.getElementById('recipient-check-details');
- const formatOut=document.getElementById('recipient-format-result');
- const networkOut=document.getElementById('recipient-network-result');
- const activeOut=document.getElementById('recipient-active-result');
- const eligibleOut=document.getElementById('recipient-eligibility-result');
  const mtnPrefixes=new Set(['024','025','053','054','055','059']);
  function show(text,kind){status.textContent=text;status.className=kind||'';}
  function normalize(value){let digits=value.replace(/\D/g,'');if(digits.startsWith('233'))digits='0'+digits.slice(3);return digits;}
- function reset(){details.hidden=true;show('','');}
  input.addEventListener('input',()=>{
-  const raw=input.value.trim();if(!raw){reset();return;}
-  details.hidden=false;
+  const raw=input.value.trim();if(!raw){show('','');return;}
   const digits=normalize(raw);
-  if(digits.length<10){formatOut.textContent='Number format: incomplete';networkOut.textContent='Network: not determined';activeOut.textContent='SIM activity: cannot be confirmed here';eligibleOut.textContent='Data eligibility: cannot be confirmed here';show('Enter the complete Ghana mobile number.','warn');return;}
-  if(digits.length!==10||digits[0]!=='0'){
-   formatOut.textContent='Number format: invalid';networkOut.textContent='Network: not determined';activeOut.textContent='SIM activity: cannot be confirmed here';eligibleOut.textContent='Data eligibility: cannot be confirmed here';
-   show('Please use a Ghana mobile number in 10-digit format (0XXXXXXXXX) or +233 format.','bad');return;
-  }
-  formatOut.textContent='Number format: valid Ghana 10-digit format';
-  if(mtnPrefixes.has(digits.slice(0,3))){networkOut.textContent='Network: likely MTN based on prefix (not confirmed)';show('✓ Number format is valid and the prefix is on UADS’s MTN list. The current network is not confirmed.','good');}
-  else {networkOut.textContent='Network: prefix is not on the MTN list';show('The number format is valid, but its prefix is not on UADS’s MTN list. Confirm the network before ordering.','warn');}
-  activeOut.textContent='SIM activity: unknown — no authorised live check connected';
-  eligibleOut.textContent='Data eligibility: unknown — supplier eligibility check not connected';
+  if(digits.length<10){show('Checking number format…','warn');return;}
+  if(digits.length!==10||digits[0]!=='0'){show('Please enter a Ghana mobile number in 10-digit format (0XXXXXXXXX) or +233 format.','bad');return;}
+  if(!mtnPrefixes.has(digits.slice(0,3))){show('The prefix does not match the MTN prefix list UADS currently checks. Please confirm the network before ordering.','warn');return;}
+  show('✓ Number format and MTN prefix match. Actual network, SIM activity and data eligibility are not confirmed.','good');
  });
 })();
 
