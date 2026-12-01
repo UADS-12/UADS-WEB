@@ -17,3 +17,16 @@ This is the consolidated UADS website source.
 - Start locally with `npm start`
 
 Do not use live payment credentials during testing. Store all secrets in server environment variables; never put them in browser files or share them in chat. Supplier integration and automatic data delivery remain intentionally postponed until the core website has passed end-to-end testing.
+
+
+## Delivery speed tracking
+See `DELIVERY-SPEED-TRACKING-IMPLEMENTATION.md`. It tracks verified payment-to-delivery duration and manual processing time in the admin and customer order tracking screens. Supplier-specific timing remains unavailable until a supplier is connected.
+
+
+Admin login is intentionally not linked from public customer navigation or footer. Administrator access is available by direct URL only: `/app.html#admin`. Hiding the link is not a security control; admin authentication and authorization must remain enforced by the server.
+
+
+See `ADMIN-LOGIN-AND-DASHBOARD-UPDATE.md` for the updated administrator login and dashboard inventory. Admin access remains private and direct: `/app.html#admin`.
+
+
+See `ADMIN-SECURITY-AND-REPORTS-UPDATE.md` for two-step admin login, password change, net profit report, CSV exports, attention alerts, activity log and customer receipts.
