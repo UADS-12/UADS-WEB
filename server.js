@@ -1,6 +1,7 @@
 // UADS backend: Express + SQLite (node:sqlite). Supplier integration intentionally postponed.
 const express=require('express'),bcrypt=require('bcryptjs'),crypto=require('crypto'),path=require('path'),fs=require('fs');
 const {DatabaseSync,backup}=require('node:sqlite');
+const totp=require('./totp');
 const PROD=process.env.NODE_ENV==='production';
 const db=new DatabaseSync(process.env.DB_FILE||path.join(__dirname,'uads.db'));
 db.exec(`PRAGMA foreign_keys=ON;
@@ -282,6 +283,7 @@ app.get('/api/delivery-disputes',auth('customer'),(req,res)=>res.json(q('SELECT 
 app.post('/api/admin/login',limit('alogin',8,9e5),(req,res)=>{const a=one('SELECT * FROM admins WHERE email=?',clean(req.body.email,120).toLowerCase());
   if(a&&a.locked_until>Date.now())return bad(res,'Locked for 15 minutes.',423);
   if(!a||!bcrypt.compareSync(String(req.body.password||''),a.pass_hash)){if(a){const f=a.failed+1;run('UPDATE admins SET failed=?,locked_until=? WHERE id=?',f>=5?0:f,f>=5?Date.now()+9e5:0,a.id)}return bad(res,'Wrong email or password.',401)}
+  if(a.totp_enabled){const code=String(req.body.code||'').replace(/\s/g,'');if(!code)return res.status(401).json({error:'Enter the 6-digit code from your authenticator app.',need_code:true});const step=totp.verify(a.totp_secret,code);if(!step||step<=a.totp_last)return res.status(401).json({error:'That code is wrong or already used.',need_code:true});run('UPDATE admins SET totp_last=? WHERE id=?',step,a.id)}
   run('UPDATE admins SET failed=0 WHERE id=?',a.id);startSession(res,'admin',a.id);log('admin:'+a.email,'login');res.json({ok:true});});
 app.post('/api/admin/logout',auth('admin'),(req,res)=>{endSession(req,res,'admin');res.json({ok:true})});
 const A=auth('admin');
@@ -409,6 +411,7 @@ app.post('/api/admin/payments/:reference/recheck',A,limit('adminpayrecheck',30,3
 });
 app.get('/api/admin/payments',A,(req,res)=>{const payments=q(`SELECT p.reference,p.provider,p.amount,p.status,p.created_at,o.ref order_ref,o.gb,o.recipient,o.payment_status,c.name customer_name,c.phone customer_phone,c.email customer_email FROM payments p JOIN orders o ON o.id=p.order_id JOIN customers c ON c.id=o.customer_id ORDER BY p.created_at DESC LIMIT 200`);const summary=one(`SELECT COUNT(*) total,COALESCE(SUM(CASE WHEN status='Paid' THEN 1 ELSE 0 END),0) paid_count,COALESCE(SUM(CASE WHEN status='Pending' THEN 1 ELSE 0 END),0) pending_count,COALESCE(SUM(CASE WHEN status='Paid' THEN amount ELSE 0 END),0) verified_amount FROM payments`);res.json({payments,summary,configured:!!paystackSecret(),note:'Payment status is updated only after server-side Paystack verification. Suppliers and data delivery are not connected.'})});
 app.get('/api/admin/log',A,(req,res)=>res.json(q('SELECT actor,action,detail,at FROM activity_log ORDER BY id DESC LIMIT 100')));
+require('./admin-extras')({app,A,auth,db,q,one,run,log,clean,bad,bcrypt,limit,strongPw,now,resellerData,readConfig});
 app.use('/api',(req,res)=>bad(res,'Not found.',404));
 app.get('/agent/:slug',(req,res)=>res.sendFile(path.join(__dirname,'public','agent-store.html')));
 app.get('/agent-dashboard',(req,res)=>res.sendFile(path.join(__dirname,'public','agent-dashboard.html')));

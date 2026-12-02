@@ -1,0 +1,23 @@
+process.env.DB_FILE=require('path').join(require('os').tmpdir(),'uads-sec-test.sqlite');process.env.ADMIN_EMAIL='boss@uads.test';process.env.ADMIN_PASSWORD='Passw0rdOne';
+const fs=require('fs');try{fs.unlinkSync(process.env.DB_FILE)}catch{}
+const app=require('./server.js');const totp=require('./totp.js');
+const srv=app.listen(0,async()=>{const base='http://127.0.0.1:'+srv.address().port;let ck='';
+const call=async(m,u,b)=>{const r=await fetch(base+u,{method:m,headers:{'content-type':'application/json','x-requested-with':'uads',cookie:ck},body:b?JSON.stringify(b):undefined});const sc=r.headers.get('set-cookie');if(sc)ck=sc.split(';')[0];const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}return{s:r.status,j}};
+let fails=0;const ok=(n,c)=>{if(!c)fails++;console.log((c?'PASS ':'FAIL ')+n)};
+let r=await call('POST','/api/admin/login',{email:'boss@uads.test',password:'Passw0rdOne'});ok('login without 2FA',r.s===200);
+r=await call('GET','/api/admin/security');ok('security off',r.j.twofa===false);
+r=await call('POST','/api/admin/2fa/setup');const secret=r.j.secret;ok('setup gives secret',/^[A-Z2-7]{32}$/.test(secret));
+r=await call('POST','/api/admin/2fa/enable',{code:'000000'});ok('wrong code rejected',r.s===401);
+r=await call('POST','/api/admin/2fa/enable',{code:totp.hotp(secret,Math.floor(Date.now()/30000))});ok('enable with right code',r.s===200);
+ck='';r=await call('POST','/api/admin/login',{email:'boss@uads.test',password:'Passw0rdOne'});ok('login now asks for code',r.s===401&&r.j.need_code===true);
+r=await call('POST','/api/admin/login',{email:'boss@uads.test',password:'Passw0rdOne',code:'123456'});ok('wrong code blocked',r.s===401);
+r=await call('POST','/api/admin/login',{email:'boss@uads.test',password:'Passw0rdOne',code:totp.hotp(secret,Math.floor(Date.now()/30000))});ok('code login blocked (same step already used)',r.s===401);
+r=await call('POST','/api/admin/login',{email:'boss@uads.test',password:'Passw0rdOne',code:totp.hotp(secret,Math.floor(Date.now()/30000)+1)});ok('next-step code logs in',r.s===200);
+r=await call('POST','/api/admin/change-password',{current_password:'bad',new_password:'NewPass123'});ok('pw change wrong current',r.s===401);
+r=await call('POST','/api/admin/change-password',{current_password:'Passw0rdOne',new_password:'short'});ok('pw change weak',r.s===400);
+r=await call('POST','/api/admin/change-password',{current_password:'Passw0rdOne',new_password:'NewPass123'});ok('pw change ok',r.s===200);
+r=await call('GET','/api/admin/export/orders.csv');ok('csv ok',r.s===200&&typeof r.j==='string'&&r.j.includes('Reference'));
+r=await call('GET','/api/admin/profit-report?days=30');ok('profit ok',r.s===200&&r.j.net_profit===0);
+r=await call('GET','/api/admin/stats');ok('admin still works',r.s===200);
+ck='';r=await call('GET','/api/receipts/X1');ok('receipt needs login',r.s===401);
+srv.close();process.exit(fails?1:0)});

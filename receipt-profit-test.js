@@ -1,0 +1,24 @@
+process.env.DB_FILE=require('path').join(require('os').tmpdir(),'uads-rcp-test.sqlite');process.env.ADMIN_EMAIL='boss@uads.test';process.env.ADMIN_PASSWORD='Passw0rdOne';
+const fs=require('fs');try{fs.unlinkSync(process.env.DB_FILE)}catch{}
+const {DatabaseSync}=require('node:sqlite');
+const app=require('./server.js');
+const srv=app.listen(0,async()=>{const base='http://127.0.0.1:'+srv.address().port;
+const mk=()=>{let ck='';return async(m,u,b)=>{const r=await fetch(base+u,{method:m,headers:{'content-type':'application/json','x-requested-with':'uads',cookie:ck},body:b?JSON.stringify(b):undefined});const sc=r.headers.get('set-cookie');if(sc)ck=sc.split(';')[0];const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}return{s:r.status,j,t}}};
+let fails=0;const ok=(n,c)=>{if(!c)fails++;console.log((c?'PASS ':'FAIL ')+n)};
+const cu=mk(),ad=mk();
+let r=await cu('POST','/api/register',{name:'Ama <b>',phone:'0241234567',password:'Passw0rdOne',confirm:'Passw0rdOne'});
+r=await cu('POST','/api/login',{id:'0241234567',password:'Passw0rdOne'});
+await ad('POST','/api/admin/login',{email:'boss@uads.test',password:'Passw0rdOne'});
+await ad('PUT','/api/admin/products/2',{price:10,active:true});
+await ad('PUT','/api/admin/reselling',{suppliers:[],costs:{'2':7}});
+r=await cu('POST','/api/orders',{gb:2,recipient:'0549998888',idempotency_key:'k1'});
+const ref=r.j.ref;
+r=await cu('GET','/api/receipts/'+ref);ok('unpaid receipt refused',r.s===409);
+const d=new DatabaseSync(process.env.DB_FILE);const t=new Date().toISOString();
+d.prepare("UPDATE orders SET payment_status='Paid',status='Delivered',delivery_status='Delivered',payment_confirmed_at=?,delivered_at=? WHERE ref=?").run(t,t,ref);
+r=await cu('GET','/api/receipts/'+ref);ok('paid receipt shown',r.s===200&&r.t.includes(ref)&&r.t.includes('Delivered'));
+const other=mk();await other('POST','/api/register',{name:'Kofi',phone:'0551112222',password:'Passw0rdOne',confirm:'Passw0rdOne'});await other('POST','/api/login',{id:'0551112222',password:'Passw0rdOne'});
+r=await other('GET','/api/receipts/'+ref);ok("other customer can't see receipt",r.s===404);
+r=await ad('GET','/api/admin/profit-report?days=30');ok('profit 3',r.j.net_profit===3&&r.j.delivered_orders===1);
+r=await ad('GET','/api/admin/export/orders.csv');ok('csv has order',r.t.includes(ref));
+srv.close();process.exit(fails?1:0)});
