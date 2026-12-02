@@ -5,6 +5,7 @@ This is the consolidated UADS website source.
 ## Structure
 - `server.js` — Express + SQLite backend and API routes
 - `public/index.html` — customer-facing homepage
+- `public/games.html` — free UADS Play Games page with 12 playable mini-games
 - `public/app.html` — customer account, order, support, refund, dispute and admin interface
 - `package.json` — runtime dependencies and test commands
 - `*-static-test.js`, `*-sql-test.js` — source and SQLite smoke checks
@@ -30,3 +31,6 @@ See `ADMIN-LOGIN-AND-DASHBOARD-UPDATE.md` for the updated administrator login an
 
 
 See `ADMIN-SECURITY-AND-REPORTS-UPDATE.md` for two-step admin login, password change, net profit report, CSV exports, attention alerts, activity log and customer receipts.
+
+## UADS Play Games
+The free Play Games page is available at `/games.html` and is linked from the public homepage and customer account header. It includes twelve browser-based mini-games. Scores are stored only in the player’s browser; there are no cash prizes, payments, or server-side score claims.
