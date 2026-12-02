@@ -413,6 +413,8 @@ app.get('/api/admin/payments',A,(req,res)=>{const payments=q(`SELECT p.reference
 app.get('/api/admin/log',A,(req,res)=>res.json(q('SELECT actor,action,detail,at FROM activity_log ORDER BY id DESC LIMIT 100')));
 require('./admin-extras')({app,A,auth,db,q,one,run,log,clean,bad,bcrypt,limit,strongPw,now,resellerData,readConfig});
 app.use('/api',(req,res)=>bad(res,'Not found.',404));
+// Dedicated administrator entry point: redirects to the private admin screen.
+app.get('/admin',(req,res)=>res.redirect(302,'/app.html#admin'));
 app.get('/agent/:slug',(req,res)=>res.sendFile(path.join(__dirname,'public','agent-store.html')));
 app.get('/agent-dashboard',(req,res)=>res.sendFile(path.join(__dirname,'public','agent-dashboard.html')));
 app.get('/agents',(req,res)=>res.sendFile(path.join(__dirname,'public','agents.html')));
