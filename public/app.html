@@ -20,7 +20,7 @@ button{min-height:44px;touch-action:manipulation}.tabs{display:flex;gap:7px;over
 @media(max-width:480px){header{align-items:flex-start;flex-wrap:wrap}.brand{min-width:0}.brand-name{font-size:14px}.tabs{margin:0 -2px 4px;padding:10px 2px 12px;overscroll-behavior-x:contain}.tabs button{flex:0 0 auto}.admin-head{padding:14px}.admin-nav{overscroll-behavior-x:contain}.admin-row{align-items:flex-start}.admin-row .actions{width:100%;flex-wrap:wrap}.admin-row .actions button{flex:1 1 auto}.metric strong{font-size:1.2rem}.admin-section{overflow-wrap:anywhere}.box{overflow-wrap:anywhere}button{max-width:100%}input,select,textarea{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
-<header><a class="brand" href="/" aria-label="Unique and Authorised Data Shop homepage"><span class="brand-mark">U</span><span class="brand-name">UADS<small>UNIQUE AND AUTHORISED DATA SHOP</small></span></a><span id="nav"><a href="/app.html#login">Customer Login</a></span></header><main id="app"></main>
+<header><a class="brand" href="/" aria-label="Unique and Authorised Data Shop homepage"><span class="brand-mark">U</span><span class="brand-name">UADS<small>UNIQUE AND AUTHORISED DATA SHOP</small></span></a><span id="nav"><a href="/games.html">Play Games</a> · <a href="/app.html#login">Customer Login</a></span></header><main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -48,7 +48,7 @@ let tab='buy',me=null,paymentNotice='';
 async function dash(){
  const r=await api('GET','/me');if(!r.ok){location.hash='login';return}me=r.j;
  const payRef=new URLSearchParams(location.search).get('reference');if(payRef){tab='orders';paymentNotice='Checking your payment with Paystack…';const v=await api('POST','/payments/verify',{reference:payRef});if(v.ok)paymentNotice='Payment confirmed for order '+v.j.order_ref+'. Data delivery is not automated yet.';else paymentNotice=v.j.error||'Payment is still being checked. If you were charged, do not pay again; refresh the payment status or contact support.';history.replaceState(null,'',location.pathname+'#dash');}
- $('#nav').innerHTML=`<a href="#" onclick="logout();return false">Log out</a>`;
+ $('#nav').innerHTML=`<a href="/games.html">Play Games</a> · <a href="#" onclick="logout();return false">Log out</a>`;
  const tabs=[['buy','Buy data'],['orders','My orders'],['refunds','Refunds'],['disputes','Delivery reports'],['track','Track'],['notes','Notifications'],['help','Support'],['me','Profile']];
  app.innerHTML=`<h1>Welcome, ${esc(me.name.split(' ')[0])}</h1>${paymentNotice?`<div class="msg" role="status">${esc(paymentNotice)}</div>`:''}<div class="tabs">${tabs.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';dash()">${t[1]}</button>`).join('')}</div><div id="pane"></div>`;
  await panes[tab]();
