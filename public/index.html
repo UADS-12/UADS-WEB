@@ -19,7 +19,7 @@ section{padding:clamp(30px,5vw,58px) 0}section.soft{background:var(--soft)}.sect
 <a class="brand" href="#top" aria-label="UADS home">
 <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E83E8C"/><stop offset="1" stop-color="#F28C28"/></linearGradient></defs><rect width="44" height="44" rx="11" fill="url(#g)"/><path d="M11 20a16 16 0 0 1 22 0M15 25a10 10 0 0 1 14 0M19.5 30a4 4 0 0 1 5 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="22" cy="35" r="2.4" fill="#fff"/></svg>
 <span>UADS<small>Unique and Authorised Data Shop</small></span></a>
-<nav aria-label="Main"><a href="#buy">Buy data</a><a href="#track">Track order</a><a href="#help">Support</a><a href="#faq">FAQ</a><a href="#about">About</a><a href="#contact">Contact</a><a href="/app.html">Login</a></nav>
+<nav aria-label="Main"><a href="#buy">Buy data</a><a href="#track">Track order</a><a href="#help">Support</a><a href="#faq">FAQ</a><a href="#about">About</a><a href="#contact">Contact</a><a href="/app.html#login">Customer Login</a></nav>
 </div></header>
 
 <main id="top">
@@ -32,6 +32,14 @@ section{padding:clamp(30px,5vw,58px) 0}section.soft{background:var(--soft)}.sect
 
 <section id="public-notices" class="soft" hidden><div class="wrap"><h2>Announcements & notices</h2><div id="noticeCards"></div></div></section>
 <section id="buy"><div class="wrap">
+<div id="number-check" aria-labelledby="number-check-title">
+<h3 id="number-check-title">Automatically check your receiving number</h3>
+<p class="note">Enter a Ghana mobile number. UADS checks the number format and MTN prefix automatically as you type.</p>
+<label for="check-number">Receiving phone number</label>
+<input id="check-number" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567 or +233241234567" maxlength="16" aria-describedby="number-status">
+<p id="number-status" role="status" aria-live="polite"></p>
+<p class="note">This automatic check is not a live subscriber or data-eligibility verification. Mobile number portability means a prefix alone cannot confirm the current network.</p>
+</div>
 <h2>MTN data bundles</h2>
 <p class="note" id="pricenote">Prices are set by the shop owner and are not published yet. Bundles open for ordering once prices are added.</p>
 <div class="grid" id="grid"></div>
@@ -124,8 +132,24 @@ document.getElementById('trackform').onsubmit=async e=>{
  if(!ref){out.innerHTML='<div class="msg err">Enter your order reference first.</div>';return;}
  out.innerHTML='<div class="msg">Checking your order…</div>';
  const r=await api('/track/'+encodeURIComponent(ref));
- out.innerHTML=r.ok?'<div class="msg"><b>'+esc(r.j.ref)+'</b><br>Bundle: '+r.j.gb+'GB<br>Order status: <b>'+esc(r.j.status)+'</b><br>Delivery status: '+esc(r.j.delivery_status)+'<br>Order date: '+esc(new Date(r.j.created_at).toLocaleString())+'</div>':'<div class="msg err">'+esc(r.j.error||'Order not found. Check the reference and try again.')+'</div>';
+ out.innerHTML=r.ok?'<div class="msg"><b>'+esc(r.j.ref)+'</b><br>Bundle: '+r.j.gb+'GB<br>Order status: <b>'+esc(r.j.status)+'</b><br>Delivery status: '+esc(r.j.delivery_status)+'<br>Payment confirmed: '+esc(r.j.payment_confirmed_at?new Date(r.j.payment_confirmed_at).toLocaleString():'Not yet')+'<br>Delivery started: '+esc(r.j.delivery_started_at?new Date(r.j.delivery_started_at).toLocaleString():'Not yet')+'<br>Delivered: '+esc(r.j.delivered_at?new Date(r.j.delivered_at).toLocaleString():'Not yet')+'<br>Time since payment: '+esc(r.j.elapsedSeconds==null?'—':durationText(r.j.elapsedSeconds))+(r.j.deliverySeconds==null?'':'<br>Delivery processing time: '+esc(durationText(r.j.deliverySeconds)))+'<br>Order date: '+esc(new Date(r.j.created_at).toLocaleString())+'</div>':'<div class="msg err">'+esc(r.j.error||'Order not found. Check the reference and try again.')+'</div>';
 };
+
+// Automatic receiving-number format and MTN prefix check (no Verify button).
+(function(){
+ const input=document.getElementById('check-number'),status=document.getElementById('number-status');
+ const mtnPrefixes=new Set(['024','025','053','054','055','059']);
+ function show(text,kind){status.textContent=text;status.className=kind||'';}
+ function normalize(value){let digits=value.replace(/\D/g,'');if(digits.startsWith('233'))digits='0'+digits.slice(3);return digits;}
+ input.addEventListener('input',()=>{
+  const raw=input.value.trim();if(!raw){show('','');return;}
+  const digits=normalize(raw);
+  if(digits.length<10){show('Checking number format…','warn');return;}
+  if(digits.length!==10||digits[0]!=='0'){show('Please enter a Ghana mobile number in 10-digit format (0XXXXXXXXX) or +233 format.','bad');return;}
+  if(!mtnPrefixes.has(digits.slice(0,3))){show('The prefix does not match the MTN prefix list UADS currently checks. Please confirm the network before ordering.','warn');return;}
+  show('✓ Number format and MTN prefix match. Actual network, SIM activity and data eligibility are not confirmed.','good');
+ });
+})();
 
 loadCatalogue();
 </script>
