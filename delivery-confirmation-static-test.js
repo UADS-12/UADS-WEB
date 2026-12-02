@@ -10,7 +10,7 @@ check('duplicate delivery confirmation is rejected',/if\(o\.delivery_status==='D
 check('reference/detail required',/deliveryRef\.length<3/.test(server));
 check('transaction begins before write',/BEGIN IMMEDIATE/.test(server));
 check('delivery write conditional on Paid and not already Delivered',/WHERE id=\? AND payment_status='Paid' AND delivery_status<>'Delivered'/.test(server));
-check('timestamp and actor persisted',/delivered_at=\?,delivered_by=\?/.test(server));
+check('timestamp and actor persisted',/delivered_at=\?,delivery_started_at=COALESCE\(delivery_started_at,\?\),delivered_by=\?/.test(server));
 check('delivery event recorded',/INSERT INTO order_events\(order_id,status,actor,at\) VALUES\(\?,\?,\?,\?\).*'Delivered'/.test(server));
 check('audit log action recorded',/delivery_confirmed/.test(server));
 check('customer notification generated',/notify\(o\.customer_id,'Order delivered'/.test(server));
