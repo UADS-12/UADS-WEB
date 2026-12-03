@@ -1,0 +1,791 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Play and Learn Games</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one centered column. Hub of four game cards; each game opens in the same column with a back link. Board games stay square on phones. */
+:root {
+  --bg: #f4f4fa; --surface: #ffffff; --surface-2: #eceef7; --line: #dcdeed;
+  --fg: #14142b; --muted: #62647f; --accent: #2418c9; --accent-fg: #ffffff; --link: #2418c9;
+  --good: #0c7a4d; --good-bg: #dcf4e8; --bad: #b3261e; --bad-bg: #fde4e1; --warn: #8a5a00; --warn-bg: #fdf0cf;
+  --sq-a: #e7e3ff; --sq-b: #3b3680; --you: #ff8a3d; --you-edge: #b84e10; --cpu: #f3f2ff; --cpu-edge: #9a96d6;
+  --wood-l: #ecd3a4; --wood-d: #8a5330;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101018; --surface: #1b1b25; --surface-2: #242431; --line: #2f2f40; --fg: #f1f1f8; --muted: #9b9cb5;
+    --accent: #3a2ff0; --link: #a39eff; --good: #5fdc9e; --good-bg: #123325; --bad: #ff8d84; --bad-bg: #3a1714;
+    --warn: #f2c25b; --warn-bg: #33270c; --sq-a: #2c2a4d; --sq-b: #17163a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101018; --surface: #1b1b25; --surface-2: #242431; --line: #2f2f40; --fg: #f1f1f8; --muted: #9b9cb5;
+  --accent: #3a2ff0; --link: #a39eff; --good: #5fdc9e; --good-bg: #123325; --bad: #ff8d84; --bad-bg: #3a1714;
+  --warn: #f2c25b; --warn-bg: #33270c; --sq-a: #2c2a4d; --sq-b: #17163a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 40px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+h1, h2, h3 { font-family: var(--font-head); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+a { color: var(--link); }
+.wrap { max-width: 720px; margin: 0 auto; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+.top a.home { font-family: var(--font-head); font-weight: 700; font-size: 18px; color: var(--fg); text-decoration: none; }
+.top a.home b { color: #e08a1e; }
+.seg { display: inline-grid; grid-template-columns: repeat(3, auto); gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.seg button { border: 0; background: transparent; padding: 6px 10px; border-radius: 7px; font-size: 12.5px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); font-weight: 600; }
+.back { display: inline-block; margin: 4px 0 8px; font-weight: 600; text-decoration: none; }
+.head { margin: 8px 0 18px; } .head h1 { font-size: 30px; line-height: 1.15; } .head p { margin: 6px 0 0; color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.stack { display: grid; gap: 16px; }
+.stack > * { min-width: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .num { font-variant-numeric: tabular-nums; }
+.btn { border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-fg); font-weight: 600; padding: 10px 18px; min-height: 42px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn:hover { filter: brightness(1.12); } .btn.ghost { background: var(--surface-2); color: var(--fg); border: 1px solid var(--line); }
+.btn:disabled { opacity: .5; cursor: default; }
+.tabs { display: flex; gap: 4px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 4px; width: fit-content; max-width: 100%; overflow-x: auto; }
+.tabs button { border: 0; background: transparent; padding: 8px 14px; border-radius: 7px; font-weight: 600; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.stat { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 84px; }
+.stat small { display: block; color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; }
+.stat b { font-family: var(--font-head); font-size: 22px; }
+
+/* hub */
+.hub { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.game { display: grid; gap: 10px; align-content: start; text-decoration: none; color: inherit; transition: border-color .15s; }
+.game:hover { border-color: var(--link); }
+.game h2 { font-size: 20px; } .game p { margin: 0; color: var(--muted); font-size: 14px; }
+.game .art { height: 74px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; }
+.badge { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--muted); width: fit-content; border: 1px solid var(--line); }
+
+/* draughts (10x10 international) */
+.setup { display: grid; gap: 12px; }
+.setup .grp { display: grid; gap: 6px; } .setup .grp > small { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.frame { width: min(100%, 620px); margin: 0 auto; padding: 8px; border-radius: 12px; background: linear-gradient(145deg, #7a4a24, #4e2d14 55%, #6b3f1d); box-shadow: 0 10px 26px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.12); }
+.board { display: grid; grid-template-columns: repeat(10, 1fr); aspect-ratio: 1; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 2px #2d1808; }
+.sq { position: relative; border: 0; padding: 0; background: var(--wood-l); display: grid; place-items: center; min-width: 0; border-radius: 0; }
+.sq.d { background: var(--wood-d); }
+.sq .n { position: absolute; top: 2px; left: 3px; font-style: normal; font-size: clamp(7px, 1.9vw, 11px); line-height: 1; color: rgba(255,240,215,.55); pointer-events: none; font-variant-numeric: tabular-nums; }
+.sq.last::after { content: ""; position: absolute; inset: 0; background: rgba(255,226,90,.28); pointer-events: none; }
+.sq.hint::after { content: ""; position: absolute; inset: 0; background: rgba(80,220,140,.38); pointer-events: none; }
+.sq.dest::before { content: ""; position: absolute; width: 34%; height: 34%; border-radius: 50%; background: rgba(120,255,160,.85); box-shadow: 0 0 0 3px rgba(0,0,0,.25); z-index: 3; }
+.sq.sel { box-shadow: inset 0 0 0 3px #ffe25a; }
+.sq.can .pc { box-shadow: 0 2px 3px rgba(0,0,0,.55), 0 0 0 2px rgba(255,226,90,.9); }
+.pc { width: 84%; height: 84%; border-radius: 50%; position: relative; z-index: 2; display: grid; place-items: center; transition: transform .12s; }
+.pc.w { background: radial-gradient(circle at 35% 30%, #fffdf6, #e8dfc8 62%, #cfc4a8); box-shadow: 0 3px 4px rgba(0,0,0,.55), inset 0 0 0 3px #cbbf9f, inset 0 0 0 5px #f8f3e6, inset 0 0 0 7px #cbbf9f, inset 0 0 0 9px #efe8d4; }
+.pc.b { background: radial-gradient(circle at 35% 30%, #5b5b66, #25252c 62%, #111115); box-shadow: 0 3px 4px rgba(0,0,0,.65), inset 0 0 0 3px #08080a, inset 0 0 0 5px #3b3b45, inset 0 0 0 7px #08080a, inset 0 0 0 9px #30303a; }
+.pc.k::after { content: "♛"; font-size: clamp(13px, 4.6vw, 30px); line-height: 1; color: #d99a12; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.pc.b.k::after { color: #f0b429; }
+.sq.sel .pc { transform: translateY(-3px) scale(1.06); }
+.strip { width: min(100%, 620px); margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 600; }
+.strip .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px; margin-right: 8px; }
+.strip .dot.w { background: #efe8d4; border: 2px solid #b9ad8d; } .strip .dot.b { background: #25252c; border: 2px solid #08080a; }
+.strip.on .nm { color: var(--link); }
+.status { padding: 10px 14px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 600; text-align: center; }
+.status.win { background: var(--good-bg); color: var(--good); } .status.lose { background: var(--bad-bg); color: var(--bad); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.acts .btn { min-height: 38px; padding: 8px 14px; font-size: 14px; }
+.acts .btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+.log { display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 150px; overflow-y: auto; font-variant-numeric: tabular-nums; font-size: 14px; }
+.log .mn { color: var(--muted); } .log .mv { display: inline-flex; gap: 6px; }
+details.rules summary { cursor: pointer; font-weight: 600; } details.rules ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); }
+
+/* math */
+.problem { font-family: var(--font-head); font-size: clamp(44px, 14vw, 76px); font-weight: 700; text-align: center; padding: 18px 0 8px; font-variant-numeric: tabular-nums; }
+.answer { width: 100%; max-width: 240px; margin: 0 auto; display: block; text-align: center; font-size: 30px; padding: 10px; background: var(--surface-2); border: 2px solid var(--line); border-radius: 10px; font-family: var(--font-head); }
+.answer.ok { border-color: var(--good); } .answer.no { border-color: var(--bad); }
+.bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .bar > i { display: block; height: 100%; background: var(--link); transition: width 1s linear; }
+
+/* memory */
+.mem { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (min-width: 560px) { .mem { grid-template-columns: repeat(4, 1fr); } }
+.mc { aspect-ratio: 1 / 1.05; border-radius: 12px; border: 1px solid var(--line); background: var(--accent); color: var(--accent-fg); font-family: var(--font-head); font-weight: 700; font-size: clamp(14px, 4vw, 19px); display: grid; place-items: center; padding: 6px; text-align: center; min-width: 0; overflow-wrap: anywhere; transition: transform .15s; }
+.mc.back::before { content: "?"; font-size: 30px; opacity: .6; }
+.mc:not(.back) { background: var(--surface); color: var(--fg); }
+.mc.done { background: var(--good-bg); color: var(--good); border-color: var(--good); }
+
+/* quiz */
+.opts { display: grid; gap: 10px; }
+.opt { text-align: left; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 500; }
+.opt:hover:not(:disabled) { border-color: var(--link); }
+.opt.right { background: var(--good-bg); border-color: var(--good); color: var(--good); font-weight: 600; }
+.opt.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.q { font-family: var(--font-head); font-size: 22px; line-height: 1.3; }
+.cat { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.result { text-align: center; display: grid; gap: 10px; justify-items: center; padding: 10px 0; }
+.result .big { font-family: var(--font-head); font-size: 56px; font-weight: 700; }
+/* oware */
+.ow-wrap { width: min(100%, 620px); margin: 0 auto; display: grid; gap: 10px; }
+.ow-store { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.ow-store.on { border-color: var(--link); } .ow-store .nm { font-weight: 600; } .ow-store b { font-family: var(--font-head); font-size: 22px; min-width: 1.5ch; text-align: right; }
+.ow-store .bar { height: 6px; }
+.frame.ow { width: 100%; padding: 12px; background: linear-gradient(145deg, #86532a, #55321a 55%, #744522); }
+.ow-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: clamp(6px, 2vw, 14px); }
+.pit { position: relative; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; min-width: 0; background: radial-gradient(circle at 50% 38%, #2c170a, #4a2a14 70%, #5f3a1d); box-shadow: inset 0 5px 10px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.18); }
+.pit.ok { cursor: pointer; } .pit.ok:hover { box-shadow: inset 0 5px 10px rgba(0,0,0,.65), 0 0 0 3px rgba(255,226,90,.7); }
+.pit:not(.ok) { cursor: default; }
+.pit.hl { box-shadow: inset 0 5px 10px rgba(0,0,0,.65), 0 0 0 3px rgba(255,226,90,.9); }
+.pit.capd { box-shadow: inset 0 5px 10px rgba(0,0,0,.65), 0 0 0 4px #ff5a4d; }
+.pit.hint { box-shadow: inset 0 5px 10px rgba(0,0,0,.65), 0 0 0 4px rgba(90,230,150,.95); }
+.sd { position: absolute; width: 17%; height: 17%; margin: -8.5% 0 0 -8.5%; border-radius: 50%; box-shadow: inset -1px -2px 2px rgba(0,0,0,.35), 0 1px 1px rgba(0,0,0,.5); }
+.cnt { position: absolute; right: -2px; bottom: -2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #f6ecd6; color: #3a200c; font-size: 12px; font-weight: 700; display: grid; place-items: center; font-variant-numeric: tabular-nums; z-index: 2; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+
+/* word */
+.prose { max-width: 65ch; display: grid; gap: 16px; font-size: 17px; line-height: 1.7; }
+.prose h2 { font-size: 22px; margin-top: 12px; } .prose p { margin: 0; }
+.verse { margin: 0; padding: 6px 16px; border-left: 3px solid var(--link); background: var(--surface); font-style: italic; }
+.verse cite { display: block; font-style: normal; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.share { width: 100%; min-height: 190px; resize: vertical; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font: inherit; line-height: 1.6; color: var(--fg); }
+/* awards */
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; background: var(--fg); color: var(--bg); padding: 10px 18px 10px 12px; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.4); max-width: calc(100vw - 32px); animation: rise .35s ease; }
+.toast b { display: block; } .toast small { opacity: .75; }
+@keyframes rise { from { transform: translate(-50%, 20px); opacity: 0; } }
+.medal { width: 52px; height: 52px; flex: none; }
+.aw-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.aw { display: flex; gap: 14px; align-items: center; }
+.aw.locked { opacity: .62; } .aw.locked .medal { filter: grayscale(1); }
+.aw h3 { font-size: 16px; } .aw p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.aw .got { color: var(--good); font-size: 12.5px; font-weight: 600; }
+.aw-banner { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.aw-banner:hover { border-color: var(--link); }
+.aw-banner .bar { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sq.can .pc { animation: none; } .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <a class="home" href="#games">Play<b>&amp;</b>Learn</a>
+    <div class="seg" role="group" aria-label="Theme" id="theme"><button data-t="light">Light</button><button data-t="system">System</button><button data-t="dark">Dark</button></div>
+  </div>
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = { get(k, d) { try { const v = localStorage.getItem("pl-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("pl-" + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* awards */
+const AWARDS = [
+  { id: "win1", g: "d", n: "First victory", d: "Beat the computer at draughts." },
+  { id: "crown", g: "d", n: "Crowned", d: "Make a king in draughts." },
+  { id: "triple", g: "d", n: "Triple jump", d: "Capture 3 or more pieces in one move." },
+  { id: "haul", g: "d", n: "Grand haul", d: "Capture 5 or more pieces in one move." },
+  { id: "winHard", g: "d", n: "Master player", d: "Beat the computer on Hard." },
+  { id: "win10", g: "d", n: "Ten wins", d: "Win 10 games against the computer." },
+  { id: "owWin", g: "o", n: "Seed sower", d: "Beat the computer at Oware." },
+  { id: "owBig", g: "o", n: "Collector", d: "Make 5 captures in one Oware game." },
+  { id: "owHard", g: "o", n: "Oware champion", d: "Beat the computer on Hard at Oware." },
+  { id: "m10", g: "m", n: "Quick thinker", d: "Score 10 in a Math Sprint." },
+  { id: "m20", g: "m", n: "Human calculator", d: "Score 20 in a Math Sprint." },
+  { id: "m30", g: "m", n: "Lightning mind", d: "Score 30 in a Math Sprint." },
+  { id: "streak10", g: "m", n: "On fire", d: "Answer 10 in a row correctly." },
+  { id: "memClear", g: "r", n: "Clear board", d: "Finish a Memory Match game." },
+  { id: "memSharp", g: "r", n: "Sharp memory", d: "Finish Memory Match in 8 moves or fewer." },
+  { id: "quizFirst", g: "q", n: "Scholar", d: "Finish your first quiz." },
+  { id: "quizPerfect", g: "q", n: "Top of the class", d: "Score 10 out of 10 in a quiz." },
+  { id: "quiz5", g: "q", n: "Quiz regular", d: "Finish 5 quizzes." },
+  { id: "allround", g: "a", n: "All-rounder", d: "Finish a game of draughts, Oware, a sprint, a memory game and a quiz." },
+];
+const GCOL = { d: "#d98a1f", o: "#c0552b", m: "#2f7de1", r: "#1fa86a", q: "#8a5cf0", a: "#e0b21f" };
+const medal = (g, locked) => `<svg class="medal" viewBox="0 0 52 52" aria-hidden="true"><path d="M16 2h8l4 14-8 4zM36 2h-8l-4 14 8 4z" fill="${locked ? "#8c8da5" : "#c8352d"}"/><circle cx="26" cy="32" r="16" fill="${GCOL[g]}"/><circle cx="26" cy="32" r="11.500" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="2"/><path d="M26 25l2.200 4.500 5 .7-3.600 3.500.9 5-4.500-2.400-4.500 2.400.9-5-3.600-3.500 5-.7z" fill="#fff"/></svg>`;
+let won = store.get("awards", {});
+function showToast(a) {
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status");
+  t.innerHTML = `${medal(a.g, false).replace('class="medal"', 'class="medal" style="width:40px;height:40px"')}<div><small>Award unlocked</small><b>${esc(a.n)}</b></div>`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3600);
+}
+function award(id) { if (won[id]) return; const a = AWARDS.find(x => x.id === id); if (!a) return; won[id] = new Date().toISOString(); store.set("awards", won); showToast(a); }
+function played(game) { const p = store.get("played", {}); if (p[game]) return; p[game] = 1; store.set("played", p); if (p.d && p.o && p.m && p.r && p.q) award("allround"); }
+
+/* theme */
+function setTheme(t) {
+  const r = document.documentElement;
+  t === "system" ? r.removeAttribute("data-theme") : r.setAttribute("data-theme", t);
+  document.querySelectorAll("#theme button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  store.set("theme", t);
+}
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => setTheme(b.dataset.t));
+setTheme(store.get("theme", "system"));
+
+let cleanup = () => {};
+
+/* ================= HUB ================= */
+const miniBoard = `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="6" fill="var(--sq-a)"/><g fill="var(--sq-b)"><rect x="16" width="16" height="16"/><rect x="48" width="16" height="16"/><rect y="16" width="16" height="16"/><rect x="32" y="16" width="16" height="16"/><rect x="16" y="32" width="16" height="16"/><rect x="48" y="32" width="16" height="16"/><rect y="48" width="16" height="16"/><rect x="32" y="48" width="16" height="16"/></g><circle cx="24" cy="8" r="6" fill="#f3f2ff"/><circle cx="40" cy="24" r="6" fill="#ff8a3d"/><circle cx="8" cy="56" r="6" fill="#ff8a3d"/></svg>`;
+const hubView = () => { const n = Object.keys(won).length, tot = AWARDS.length; return `
+  <div class="head"><h1>Play and learn</h1><p>Five games. Draughts and Oware against the computer or a friend, plus three that sharpen maths, memory and general knowledge.</p></div>
+  <a class="card aw-banner" href="#awards" style="margin-bottom:14px">${medal("a", n === 0)}<div style="flex:1;min-width:0"><b>Awards</b><div class="small muted">${n} of ${tot} unlocked. Win games and score high to earn them.</div><div class="bar" style="margin-top:8px"><i style="width:${n / tot * 100}%"></i></div></div></a>
+  <div class="hub">
+    <a class="card game" href="#draughts"><div class="art">${miniBoard}</div><h2>Draughts</h2><p>International 10×10 draughts with flying kings and the maximum-capture rule. Play the computer or a friend.</p><span class="badge">10×10 · 1 or 2 players</span></a>
+    <a class="card game" href="#oware"><div class="art"><svg width="120" height="52" viewBox="0 0 120 52" aria-hidden="true"><rect width="120" height="52" rx="8" fill="#6b3f1d"/><g fill="#3a200e"><circle cx="14" cy="14" r="7.5"/><circle cx="32" cy="14" r="7.5"/><circle cx="51" cy="14" r="7.5"/><circle cx="69" cy="14" r="7.5"/><circle cx="88" cy="14" r="7.5"/><circle cx="106" cy="14" r="7.5"/><circle cx="14" cy="38" r="7.5"/><circle cx="32" cy="38" r="7.5"/><circle cx="51" cy="38" r="7.5"/><circle cx="69" cy="38" r="7.5"/><circle cx="88" cy="38" r="7.5"/><circle cx="106" cy="38" r="7.5"/></g><g fill="#e4b04a"><circle cx="31" cy="38" r="2.5"/><circle cx="35" cy="40" r="2.5"/><circle cx="51" cy="38" r="2.5"/><circle cx="69" cy="14" r="2.5"/><circle cx="87" cy="14" r="2.5"/><circle cx="91" cy="16" r="2.5"/></g></svg></div><h2>Oware</h2><p>The Ghanaian seed-sowing game, with the standard Abapa rules. Capture 25 seeds to win.</p><span class="badge">2 rows · 48 seeds · 1 or 2 players</span></a>
+    <a class="card game" href="#math"><div class="art"><b style="font-family:var(--font-head);font-size:30px">7 × 8 = ?</b></div><h2>Math Sprint</h2><p>Answer as many sums as you can in 60 seconds. Pick the operation and level.</p><span class="badge">60 seconds · 3 levels</span></a>
+    <a class="card game" href="#memory"><div class="art"><b style="font-family:var(--font-head);font-size:26px">Ghana ⇄ Accra</b></div><h2>Memory Match</h2><p>Flip cards to match countries with capitals, or element symbols with their names.</p><span class="badge">2 decks</span></a>
+    <a class="card game" href="#quiz"><div class="art"><b style="font-family:var(--font-head);font-size:30px">A · B · C · D</b></div><h2>Quick Quiz</h2><p>Ten questions on Ghana, science, geography, English and maths, with the answer explained.</p><span class="badge">10 questions</span></a>
+    <a class="card game" href="#word"><div class="art"><svg width="46" height="56" viewBox="0 0 46 56" aria-hidden="true"><path d="M19 2h8v16h16v8H27v28h-8V26H3v-8h16z" fill="var(--link)"/></svg></div><h2>Daily Word</h2><p>Don't Waste Your Life. A short message on giving your life to Christ, with a post you can share.</p><span class="badge">Message</span></a>
+  </div>`; };
+
+/* ================= DRAUGHTS (10x10 international) ================= */
+const N = 10, sgn = Math.sign, inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N, DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const sqNum = (r, c) => r * 5 + (c >> 1) + 1;
+function newBoard() { const b = Array.from({ length: N }, () => Array(N).fill(0)); for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if ((r + c) % 2 === 1) { if (r < 4) b[r][c] = -1; else if (r > 5) b[r][c] = 1; } return b; }
+const taken = (caps, r, c) => caps.some(x => x[0] === r && x[1] === c);
+/* Captured pieces stay on the board until the move ends: they block and cannot be jumped twice. */
+function capsFrom(b, r, c, p, caps, path, out) {
+  const side = sgn(p), king = Math.abs(p) === 2; let any = false;
+  for (const [dr, dc] of DIRS) {
+    if (king) {
+      let rr = r + dr, cc = c + dc;
+      while (inb(rr, cc) && b[rr][cc] === 0) { rr += dr; cc += dc; }
+      if (!inb(rr, cc)) continue;
+      const t = b[rr][cc]; if (sgn(t) === side || taken(caps, rr, cc)) continue;
+      let lr = rr + dr, lc = cc + dc;
+      while (inb(lr, lc) && b[lr][lc] === 0) { any = true; capsFrom(b, lr, lc, p, caps.concat([[rr, cc]]), path.concat([[lr, lc]]), out); lr += dr; lc += dc; }
+    } else {
+      const mr = r + dr, mc = c + dc, lr = r + 2 * dr, lc = c + 2 * dc; if (!inb(lr, lc)) continue;
+      const t = b[mr][mc];
+      if (t !== 0 && sgn(t) === -side && !taken(caps, mr, mc) && b[lr][lc] === 0) { any = true; capsFrom(b, lr, lc, p, caps.concat([[mr, mc]]), path.concat([[lr, lc]]), out); }
+    }
+  }
+  if (!any && caps.length) out.push({ path, caps });
+}
+function genMoves(b, side) {
+  const caps = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const p = b[r][c]; if (!p || sgn(p) !== side) continue;
+    b[r][c] = 0; const out = []; capsFrom(b, r, c, p, [], [[r, c]], out); b[r][c] = p;
+    for (const o of out) caps.push({ from: [r, c], to: o.path[o.path.length - 1], path: o.path, caps: o.caps });
+  }
+  if (caps.length) { let mx = 0; for (const m of caps) if (m.caps.length > mx) mx = m.caps.length; return caps.filter(m => m.caps.length === mx); } /* maximum capture rule */
+  const mv = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const p = b[r][c]; if (!p || sgn(p) !== side) continue;
+    if (Math.abs(p) === 2) { for (const [dr, dc] of DIRS) { let rr = r + dr, cc = c + dc; while (inb(rr, cc) && b[rr][cc] === 0) { mv.push({ from: [r, c], to: [rr, cc], path: [[r, c], [rr, cc]], caps: [] }); rr += dr; cc += dc; } } }
+    else { const dr = side === 1 ? -1 : 1; for (const dc of [-1, 1]) { const rr = r + dr, cc = c + dc; if (inb(rr, cc) && b[rr][cc] === 0) mv.push({ from: [r, c], to: [rr, cc], path: [[r, c], [rr, cc]], caps: [] }); } }
+  }
+  return mv;
+}
+function applyMove(b, m) {
+  const nb = b.map(row => row.slice()); let p = nb[m.from[0]][m.from[1]]; nb[m.from[0]][m.from[1]] = 0;
+  m.caps.forEach(([r, c]) => nb[r][c] = 0);
+  const [tr, tc] = m.to; if (p === 1 && tr === 0) p = 2; if (p === -1 && tr === N - 1) p = -2; nb[tr][tc] = p; return nb;
+}
+function evalSide(b, side) {
+  let s = 0;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const p = b[r][c]; if (!p) continue; const w = p > 0; let v;
+    if (Math.abs(p) === 2) v = 330 + (r > 0 && r < 9 && c > 0 && c < 9 ? 6 : 0);
+    else { const adv = w ? 9 - r : r; v = 100 + adv * 4 + (c >= 2 && c <= 7 && r >= 3 && r <= 6 ? 5 : 0) + ((w ? r === 9 : r === 0) ? 7 : 0) - (c === 0 || c === 9 ? 3 : 0); }
+    s += sgn(p) === side ? v : -v;
+  }
+  return s;
+}
+function search(b, depth, alpha, beta, side, ctx, qd) {
+  if ((++ctx.nodes & 511) === 0 && Date.now() > ctx.end) ctx.out = true; if (ctx.out) return 0;
+  const moves = genMoves(b, side);
+  if (!moves.length) return -(50000 + Math.max(depth, 0));
+  if (depth <= 0 && (!moves[0].caps.length || qd >= 6)) return evalSide(b, side);
+  let best = -Infinity;
+  for (const m of moves) {
+    const v = -search(applyMove(b, m), depth - 1, -beta, -alpha, -side, ctx, depth <= 0 ? qd + 1 : qd); if (ctx.out) return 0;
+    if (v > best) best = v; if (best > alpha) alpha = best; if (alpha >= beta) break;
+  }
+  return best;
+}
+function think(b, side, level, ms) {
+  const moves = genMoves(b, side); if (moves.length <= 1) return moves[0] || null;
+  const cfg = [{ d: 2, t: 120 }, { d: 6, t: 600 }, { d: 16, t: 1700 }][level - 1];
+  if (level === 1 && Math.random() < 0.4) return moves[R(0, moves.length - 1)];
+  const ctx = { end: Date.now() + (ms || cfg.t), out: false, nodes: 0 }; let best = moves[0], order = moves.slice();
+  for (let d = 1; d <= cfg.d; d++) {
+    let alpha = -Infinity, cur = null; const sc = [];
+    for (const m of order) { const v = -search(applyMove(b, m), d - 1, -Infinity, -alpha, -side, ctx, 0); if (ctx.out) break; sc.push([m, v]); if (v > alpha) { alpha = v; cur = m; } }
+    if (ctx.out) break; best = cur; order = sc.slice().sort((x, y) => y[1] - x[1]).map(x => x[0]); if (alpha > 40000) break;
+  }
+  return best;
+}
+const frames = (b, m) => { const p = b[m.from[0]][m.from[1]], out = []; for (let i = 1; i < m.path.length; i++) { const f = b.map(r => r.slice()); f[m.from[0]][m.from[1]] = 0; for (let k = 0; k < i && m.caps.length; k++) f[m.caps[k][0]][m.caps[k][1]] = 0; f[m.path[i][0]][m.path[i][1]] = p; out.push(f); } return out; };
+const moveText = m => m.caps.length ? sqNum(...m.from) + "x" + m.path.slice(1).map(x => sqNum(...x)).join("x") : sqNum(...m.from) + "-" + sqNum(...m.to);
+let audio; const sound = (on, kind) => { if (!on) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), g = audio.createGain(); o.type = "triangle"; o.frequency.value = kind === "cap" ? 250 : 380; g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .1); o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + .11); } catch (e) {} };
+
+function draughtsView() {
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Draughts</h1><p>International rules on the 10×10 board with 20 pieces each. White moves first.</p></div>
+  <div class="stack">
+    <section class="card setup">
+      <div class="grp"><small>Mode</small><div class="tabs" id="gm"><button data-v="cpu">Vs computer</button><button data-v="two">Two players</button></div></div>
+      <div class="grp" id="gl"><small>Computer level</small><div class="tabs" id="lv"><button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button></div></div>
+      <div class="grp" id="gs"><small>You play</small><div class="tabs" id="sd"><button data-v="1">White</button><button data-v="-1">Black</button></div></div>
+    </section>
+    <div class="status" id="st" role="status" aria-live="polite"></div>
+    <div class="strip" id="top"></div>
+    <div class="frame"><div class="board" id="bd" role="grid" aria-label="Draughts board"></div></div>
+    <div class="strip" id="bot"></div>
+    <div class="acts"><button class="btn ghost" id="newg">New game</button><button class="btn ghost" id="hint">Hint</button><button class="btn ghost" id="flip">Flip board</button><button class="btn ghost" id="nums" aria-pressed="true">Numbers</button><button class="btn ghost" id="snd" aria-pressed="true">Sound</button><button class="btn ghost" id="res">Resign</button></div>
+    <section class="card"><div class="row" style="margin-bottom:10px"><h2 style="font-size:17px">Moves</h2><div class="stat"><div><small>Won</small><b class="num" id="w">0</b></div><div><small>Lost</small><b class="num" id="l">0</b></div></div></div><div class="log" id="log"></div></section>
+    <section class="card"><details class="rules"><summary>Rules in this game</summary><ul>
+      <li>Pieces move one square diagonally forward on dark squares.</li>
+      <li>Men capture forwards and backwards by jumping an adjacent piece to the empty square behind it.</li>
+      <li>Capturing is compulsory, and you must choose the sequence that takes the most pieces.</li>
+      <li>A king moves any distance along a diagonal, and captures by jumping a piece from any distance and landing on any empty square beyond it.</li>
+      <li>Captured pieces are removed only when your move ends. You cannot jump the same piece twice.</li>
+      <li>A man is crowned only if it ends its move on the last row. If it passes through while capturing, it stays a man.</li>
+      <li>The side that cannot move loses. 50 moves without a capture or a man moving is a draw.</li></ul></details></section>
+  </div>`;
+  let mode = store.get("d10-mode", "cpu"), level = store.get("d10-lv", 2), human = store.get("d10-side", 1), rec = store.get("d10-rec", { w: 0, l: 0 });
+  let showNums = true, soundOn = true, manualFlip = false, g, timer = 0, anim = 0;
+  const cpu = () => -human, isCpuTurn = () => mode === "cpu" && g.turn === cpu(), canAct = () => !g.over && !g.busy && !isCpuTurn();
+  const nameOf = s => mode === "cpu" ? (s === human ? "You" : "Computer") + " (" + (s === 1 ? "White" : "Black") + ")" : (s === 1 ? "White" : "Black");
+  const flipped = () => (mode === "cpu" && human === -1) !== manualFlip;
+  function init() {
+    clearTimeout(timer); clearTimeout(anim);
+    g = { b: newBoard(), turn: 1, sel: null, prefix: [], moves: [], last: [], over: null, hist: [], log: [], quiet: 0, capt: { 1: 0, "-1": 0 }, busy: false, disp: null, hint: null };
+    nextTurn();
+  }
+  function status(t, cls = "") { const s = $("#st"); s.textContent = t; s.className = "status " + cls; }
+  const candidates = () => !g.sel ? [] : g.moves.filter(m => m.from[0] === g.sel[0] && m.from[1] === g.sel[1] && g.prefix.every((q, i) => m.path[i + 1] && m.path[i + 1][0] === q[0] && m.path[i + 1][1] === q[1]));
+  function paint() {
+    document.querySelectorAll("#gm button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === mode));
+    document.querySelectorAll("#lv button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === level));
+    document.querySelectorAll("#sd button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === human));
+    $("#gl").hidden = $("#gs").hidden = mode !== "cpu"; $("#res").hidden = mode !== "cpu";
+    $("#nums").setAttribute("aria-pressed", showNums); $("#snd").setAttribute("aria-pressed", soundOn);
+    $("#w").textContent = rec.w; $("#l").textContent = rec.l;
+    const b = g.disp || g.b, cs = canAct() ? candidates() : [], forced = canAct() && g.moves.length && g.moves[0].caps.length;
+    const movable = new Set(forced && !g.sel ? g.moves.map(m => m.from.join(",")) : []), dests = new Set();
+    cs.forEach(m => { const nx = m.path[g.prefix.length + 1]; if (nx) dests.add(nx.join(",")); dests.add(m.to.join(",")); });
+    const rows = [...Array(N).keys()], order = flipped() ? rows.slice().reverse() : rows; let h = "";
+    for (const r of order) for (const c of order) {
+      const dark = (r + c) % 2 === 1, p = b[r][c], k = r + "," + c;
+      const cls = ["sq", dark ? "d" : "", g.last.some(x => x.join(",") === k) ? "last" : "", g.hint && g.hint.some(x => x.join(",") === k) ? "hint" : "", g.sel && g.sel.join(",") === k ? "sel" : "", dests.has(k) ? "dest" : "", movable.has(k) ? "can" : ""].join(" ");
+      h += `<button class="${cls}" data-r="${r}" data-c="${c}" ${dark ? "" : "tabindex='-1' disabled"} aria-label="${dark ? "Square " + sqNum(r, c) : "Light square"}${p ? ", " + (p > 0 ? "white " : "black ") + (Math.abs(p) === 2 ? "king" : "man") : ""}">${dark && showNums ? `<i class="n">${sqNum(r, c)}</i>` : ""}${p ? `<span class="pc ${p > 0 ? "w" : "b"} ${Math.abs(p) === 2 ? "k" : ""}"></span>` : ""}</button>`;
+    }
+    $("#bd").innerHTML = h;
+    const strip = (el, s) => { el.className = "strip" + (g.turn === s && !g.over ? " on" : ""); el.innerHTML = `<span class="nm"><i class="dot ${s === 1 ? "w" : "b"}"></i>${nameOf(s)}</span><span class="muted small num">Captured ${g.capt[s]}</span>`; };
+    const topSide = flipped() ? 1 : -1; strip($("#top"), topSide); strip($("#bot"), -topSide);
+    let lg = ""; g.log.forEach((e, i) => { if (e.s === 1) lg += `<span class="mv"><span class="mn">${g.log.slice(0, i).filter(x => x.s === 1).length + 1}.</span>${e.t}</span>`; else lg += `<span class="mv">${i === 0 || g.log[i - 1].s === -1 ? `<span class="mn">…</span>` : ""}${e.t}</span>`; });
+    $("#log").innerHTML = lg || `<span class="muted">No moves yet</span>`; $("#log").scrollTop = 1e6;
+    if (g.over) { const w = g.over.w; status(w === 0 ? "Draw. Neither side can make progress." : (mode === "cpu" ? (w === human ? "You win! Well played." : "The computer wins this one. Try again.") : nameOf(w) + " wins!"), w === 0 ? "" : mode === "cpu" && w !== human ? "lose" : "win"); }
+    else if (g.busy && isCpuTurn()) status("Computer is thinking…");
+    else if (g.busy) status("…");
+    else if (forced) status(`${mode === "cpu" ? "Your move" : nameOf(g.turn) + " to move"}. Capture is compulsory. Take the most pieces (${g.moves[0].caps.length}).`);
+    else status(mode === "cpu" ? "Your move" : nameOf(g.turn) + " to move");
+  }
+  function nextTurn() {
+    g.moves = genMoves(g.b, g.turn); g.sel = null; g.prefix = []; g.hint = null; g.busy = false;
+    if (!g.moves.length) { g.over = { w: -g.turn }; if (mode === "cpu") { g.over.w === human ? rec.w++ : rec.l++; store.set("d10-rec", rec); if (g.over.w === human) { award("win1"); if (level === 3) award("winHard"); if (rec.w >= 10) award("win10"); } } played("d"); }
+    else if (g.quiet >= 50) g.over = { w: 0 };
+    paint();
+    if (!g.over && isCpuTurn()) { g.busy = true; paint(); timer = setTimeout(() => { const m = think(g.b, g.turn, level); if (m) play(m); }, 350); }
+  }
+  function play(m) {
+    g.hist.push({ b: g.b, turn: g.turn, last: g.last, quiet: g.quiet, capt: { ...g.capt }, n: g.log.length }); g.busy = true; g.sel = null; g.prefix = []; g.hint = null;
+    const before = g.b, side = g.turn, fr = frames(before, m); let i = 0;
+    const step = () => { if (i < fr.length) { g.disp = fr[i++]; sound(soundOn, m.caps.length ? "cap" : "mv"); paint(); anim = setTimeout(step, m.caps.length ? 280 : 170); } else commit(); };
+    const commit = () => { const p = before[m.from[0]][m.from[1]]; g.quiet = m.caps.length || Math.abs(p) === 1 ? 0 : g.quiet + 1; g.capt[side] += m.caps.length; g.b = applyMove(before, m); { const mine = mode === "two" || side === human; if (mine) { if (Math.abs(p) === 1 && Math.abs(g.b[m.to[0]][m.to[1]]) === 2) award("crown"); if (m.caps.length >= 3) award("triple"); if (m.caps.length >= 5) award("haul"); } } g.disp = null; g.last = [m.from, m.to]; g.log.push({ s: side, t: moveText(m) }); g.turn = -side; nextTurn(); };
+    step();
+  }
+  $("#bd").onclick = e => {
+    const el = e.target.closest(".sq.d"); if (!el || !canAct()) return; const r = +el.dataset.r, c = +el.dataset.c;
+    if (g.hint) { g.hint = null; }
+    if (g.sel) {
+      const cs = candidates(), fin = cs.filter(m => m.to[0] === r && m.to[1] === c);
+      if (fin.length === 1) return play(fin[0]);
+      const nx = cs.filter(m => m.path[g.prefix.length + 1] && m.path[g.prefix.length + 1][0] === r && m.path[g.prefix.length + 1][1] === c);
+      if (nx.length) { g.prefix.push([r, c]); const left = candidates(); if (left.length === 1 && left[0].path.length === g.prefix.length + 1) return play(left[0]); return paint(); }
+    }
+    const p = g.b[r][c];
+    if (sgn(p) === g.turn && g.moves.some(m => m.from[0] === r && m.from[1] === c)) { g.sel = [r, c]; g.prefix = []; paint(); }
+    else { g.sel = null; g.prefix = []; paint(); if (sgn(p) === g.turn) status(g.moves[0] && g.moves[0].caps.length ? `That piece can't make the required capture of ${g.moves[0].caps.length}.` : "That piece has no moves."); }
+  };
+  const setOpt = (k, fn) => e => { const b = e.target.closest("button"); if (!b) return; fn(b.dataset.v); init(); };
+  $("#gm").onclick = setOpt("m", v => { mode = v; store.set("d10-mode", v); });
+  $("#lv").onclick = setOpt("l", v => { level = +v; store.set("d10-lv", level); });
+  $("#sd").onclick = setOpt("s", v => { human = +v; store.set("d10-side", human); });
+  $("#newg").onclick = init;
+  $("#hint").onclick = () => { if (!canAct()) return; status("Looking for a good move…"); setTimeout(() => { const m = think(g.b, g.turn, 3, 700); if (m) { g.hint = [m.from, m.to]; g.sel = null; g.prefix = []; paint(); } }, 30); };
+  $("#flip").onclick = () => { manualFlip = !manualFlip; paint(); };
+  $("#nums").onclick = () => { showNums = !showNums; paint(); };
+  $("#snd").onclick = () => { soundOn = !soundOn; paint(); };
+  $("#res").onclick = () => { if (g.over || mode !== "cpu") return; clearTimeout(timer); clearTimeout(anim); g.disp = null; g.busy = false; g.over = { w: cpu() }; rec.l++; store.set("d10-rec", rec); paint(); };
+  cleanup = () => { clearTimeout(timer); clearTimeout(anim); };
+  init();
+}
+
+/* ================= MATH SPRINT ================= */
+function mathView() {
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Math Sprint</h1><p>Answer as many as you can in 60 seconds. Press Enter to submit.</p></div>
+  <div class="stack"><section class="card stack" id="setup">
+    <div><div class="small muted" style="margin-bottom:6px">Operation</div><div class="tabs" id="ops" role="group" aria-label="Operation"></div></div>
+    <div><div class="small muted" style="margin-bottom:6px">Level</div><div class="tabs" id="lvl" role="group" aria-label="Level"></div></div>
+    <button class="btn" id="go">Start</button><div class="small muted" id="best"></div></section>
+    <section class="card stack" id="play" hidden>
+      <div class="row"><div class="stat"><div><small>Score</small><b class="num" id="sc">0</b></div><div><small>Streak</small><b class="num" id="stk">0</b></div><div><small>Time</small><b class="num" id="tm">60</b></div></div></div>
+      <div class="bar"><i id="tb" style="width:100%"></i></div>
+      <div class="problem" id="pr"></div>
+      <form id="af"><input class="answer" id="ans" inputmode="numeric" autocomplete="off" aria-label="Your answer"></form>
+    </section>
+    <section class="card result" id="end" hidden></section></div>`;
+  const OPS = [["+", "Add"], ["−", "Subtract"], ["×", "Multiply"], ["÷", "Divide"], ["mix", "Mixed"]];
+  let op = store.get("m-op", "mix"), lv = store.get("m-lv", 1), t, q, score, streak, left, tick, maxStreak = 0;
+  const best = () => store.get("m-best-" + op + lv, 0);
+  function drawSetup() {
+    $("#ops").innerHTML = OPS.map(([k, n]) => `<button data-o="${k}" aria-pressed="${k === op}">${n}</button>`).join("");
+    $("#lvl").innerHTML = [["1", "1 · Easy"], ["2", "2 · Medium"], ["3", "3 · Hard"]].map(([k, n]) => `<button data-v="${k}" aria-pressed="${+k === lv}">${n}</button>`).join("");
+    $("#best").textContent = "Your best here: " + best();
+  }
+  function genQ() {
+    const ops = op === "mix" ? ["+", "−", "×", "÷"] : [op], o = ops[R(0, ops.length - 1)], max = [20, 100, 1000][lv - 1], tm = [5, 10, 12][lv - 1], hi = lv === 3 ? 20 : tm; let a, b, ans;
+    if (o === "+") { a = R(1, max); b = R(1, max); ans = a + b; } else if (o === "−") { a = R(2, max); b = R(1, a); ans = a - b; }
+    else if (o === "×") { a = R(2, tm); b = R(2, hi); ans = a * b; } else { b = R(2, tm); ans = R(2, hi); a = b * ans; }
+    return { text: `${a} ${o} ${b}`, ans };
+  }
+  const next = () => { q = genQ(); $("#pr").textContent = q.text; const i = $("#ans"); i.value = ""; i.className = "answer"; i.focus(); };
+  function stop() { clearInterval(tick); }
+  function finish() {
+    stop(); $("#play").hidden = true; const e = $("#end"); e.hidden = false; if (score >= 10) award("m10"); if (score >= 20) award("m20"); if (score >= 30) award("m30"); played("m"); const b = best(), isBest = score > b; if (isBest) store.set("m-best-" + op + lv, score);
+    e.innerHTML = `<div class="small muted">Time's up</div><div class="big num">${score}</div><div>${isBest && score > 0 ? "New personal best!" : "Best: " + Math.max(b, score)}</div><div class="row" style="justify-content:center"><button class="btn" id="again">Play again</button><button class="btn ghost" id="chg">Change settings</button></div>`;
+    $("#again").onclick = start; $("#chg").onclick = () => { e.hidden = true; $("#setup").hidden = false; drawSetup(); };
+  }
+  function start() {
+    score = 0; streak = 0; maxStreak = 0; left = 60; $("#setup").hidden = true; $("#end").hidden = true; $("#play").hidden = false;
+    $("#sc").textContent = 0; $("#stk").textContent = 0; $("#tm").textContent = 60; $("#tb").style.width = "100%"; next(); stop();
+    tick = setInterval(() => { left--; $("#tm").textContent = left; $("#tb").style.width = (left / 60 * 100) + "%"; if (left <= 0) finish(); }, 1000);
+  }
+  $("#ops").onclick = e => { const b = e.target.closest("button"); if (b) { op = b.dataset.o; store.set("m-op", op); drawSetup(); } };
+  $("#lvl").onclick = e => { const b = e.target.closest("button"); if (b) { lv = +b.dataset.v; store.set("m-lv", lv); drawSetup(); } };
+  $("#go").onclick = start;
+  $("#af").onsubmit = e => {
+    e.preventDefault(); const v = $("#ans").value.trim(); if (v === "") return; const i = $("#ans");
+    if (+v === q.ans) { score++; streak++; maxStreak = Math.max(maxStreak, streak); if (maxStreak >= 10) award("streak10"); i.className = "answer ok"; } else { streak = 0; i.className = "answer no"; }
+    $("#sc").textContent = score; $("#stk").textContent = streak; setTimeout(() => left > 0 && next(), 160);
+  };
+  cleanup = stop; drawSetup();
+}
+
+/* ================= MEMORY ================= */
+const DECKS = {
+  "Countries & capitals": [["Ghana","Accra"],["Nigeria","Abuja"],["Kenya","Nairobi"],["Egypt","Cairo"],["Senegal","Dakar"],["Ethiopia","Addis Ababa"],["Togo","Lomé"],["Tanzania","Dodoma"],["Morocco","Rabat"],["Uganda","Kampala"],["Zambia","Lusaka"],["Angola","Luanda"]],
+  "Element symbols": [["H","Hydrogen"],["O","Oxygen"],["Fe","Iron"],["Au","Gold"],["Na","Sodium"],["K","Potassium"],["Ag","Silver"],["C","Carbon"],["Cu","Copper"],["Pb","Lead"],["Sn","Tin"],["He","Helium"]],
+};
+function memoryView() {
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Memory Match</h1><p>Flip two cards at a time. Match each pair to clear the board in as few moves as you can.</p></div>
+  <div class="stack"><div class="row"><div class="tabs" id="dk" role="group" aria-label="Deck"></div><button class="btn" id="nw">New game</button></div>
+  <div class="stat"><div><small>Moves</small><b class="num" id="mv">0</b></div><div><small>Pairs</small><b class="num" id="pp">0/6</b></div><div><small>Best</small><b class="num" id="bs">–</b></div></div>
+  <div class="status" id="ms" role="status" aria-live="polite">Pick a card to begin</div><div class="mem" id="mg"></div></div>`;
+  let deck = store.get("mem-deck", "Countries & capitals"), cards, open, moves, pairs, lock = false, to = 0;
+  const names = Object.keys(DECKS);
+  function newGame() {
+    clearTimeout(to); lock = false; moves = 0; pairs = 0; open = [];
+    cards = shuffle(shuffle(DECKS[deck]).slice(0, 6).flatMap(([a, b], i) => [{ id: i, t: a, f: 0, d: 0 }, { id: i, t: b, f: 0, d: 0 }]));
+    $("#dk").innerHTML = names.map(n => `<button data-d="${esc(n)}" aria-pressed="${n === deck}">${esc(n)}</button>`).join("");
+    $("#bs").textContent = store.get("mem-best-" + deck, "–"); $("#ms").textContent = "Pick a card to begin"; paint();
+  }
+  function paint() {
+    $("#mv").textContent = moves; $("#pp").textContent = pairs + "/6";
+    $("#mg").innerHTML = cards.map((c, i) => `<button class="mc ${c.f || c.d ? "" : "back"} ${c.d ? "done" : ""}" data-i="${i}" aria-label="${c.f || c.d ? esc(c.t) : "Hidden card"}">${c.f || c.d ? esc(c.t) : ""}</button>`).join("");
+  }
+  $("#mg").onclick = e => {
+    const el = e.target.closest(".mc"); if (!el || lock) return; const c = cards[+el.dataset.i]; if (c.f || c.d) return;
+    c.f = 1; open.push(c); paint();
+    if (open.length === 2) {
+      moves++; lock = true; const [a, b] = open;
+      if (a.id === b.id) { a.d = b.d = 1; a.f = b.f = 0; pairs++; open = []; lock = false; $("#ms").textContent = "Match! " + a.t + " ⇄ " + b.t; paint();
+        if (pairs === 6) { award("memClear"); if (moves <= 8) award("memSharp"); played("r"); const bst = store.get("mem-best-" + deck, null); if (bst === null || moves < bst) { store.set("mem-best-" + deck, moves); $("#bs").textContent = moves; } $("#ms").textContent = "Cleared in " + moves + " moves. Well done!"; } }
+      else { $("#ms").textContent = "Not a match. Try again."; paint(); to = setTimeout(() => { a.f = b.f = 0; open = []; lock = false; paint(); }, 900); }
+    }
+  };
+  $("#dk").onclick = e => { const b = e.target.closest("button"); if (b) { deck = b.dataset.d; store.set("mem-deck", deck); newGame(); } };
+  $("#nw").onclick = newGame; cleanup = () => clearTimeout(to); newGame();
+}
+
+/* ================= QUIZ ================= */
+const BANK = [
+  ["Ghana","What is the capital of Ghana?","Accra",["Kumasi","Tamale","Takoradi"],"Accra is the capital and largest city, on the Gulf of Guinea."],
+  ["Ghana","In which year did Ghana gain independence?","1957",["1960","1948","1966"],"Ghana became independent from Britain on 6 March 1957, the first in sub-Saharan Africa to do so."],
+  ["Ghana","Who was Ghana's first president?","Kwame Nkrumah",["J. B. Danquah","Jerry Rawlings","John Kufuor"],"Kwame Nkrumah led Ghana to independence and became its first president in 1960."],
+  ["Ghana","Which river was dammed to create Lake Volta?","Volta River",["Pra River","Ankobra River","Tano River"],"The Akosombo Dam on the Volta River created Lake Volta."],
+  ["Ghana","What is Ghana's currency?","Cedi",["Naira","Shilling","Rand"],"The Ghana cedi is divided into 100 pesewas."],
+  ["Ghana","Which is the highest mountain in Ghana?","Mount Afadjato",["Mount Kenya","Mount Cameroon","Mount Ofin"],"Mount Afadjato, in the Volta Region, stands at about 885 metres."],
+  ["Science","Which planet is closest to the Sun?","Mercury",["Venus","Mars","Earth"],"Mercury orbits the Sun closer than any other planet."],
+  ["Science","What is the chemical formula of water?","H₂O",["CO₂","O₂","NaCl"],"Each water molecule has two hydrogen atoms and one oxygen atom."],
+  ["Science","Which gas do plants take in for photosynthesis?","Carbon dioxide",["Oxygen","Nitrogen","Hydrogen"],"Plants use carbon dioxide, water and sunlight to make glucose and release oxygen."],
+  ["Science","What is the hardest natural substance?","Diamond",["Gold","Iron","Quartz"],"Diamond is a form of carbon and ranks 10 on the Mohs scale."],
+  ["Science","How many bones does an adult human have?","206",["150","212","300"],"Babies are born with around 300 that fuse into 206."],
+  ["Science","What is the largest organ of the human body?","Skin",["Liver","Heart","Lungs"],"Skin covers the whole body and protects it from germs and loss of water."],
+  ["Geography","Which is the longest river in Africa?","Nile",["Congo","Niger","Zambezi"],"The Nile is about 6,650 km long."],
+  ["Geography","What is the capital of Nigeria?","Abuja",["Lagos","Kano","Ibadan"],"Abuja replaced Lagos as the capital in 1991."],
+  ["Geography","What is the capital of Kenya?","Nairobi",["Mombasa","Kampala","Dodoma"],"Nairobi is Kenya's capital and largest city."],
+  ["Geography","Which is the largest ocean?","Pacific Ocean",["Atlantic Ocean","Indian Ocean","Arctic Ocean"],"The Pacific covers about a third of the Earth's surface."],
+  ["Geography","Which country in Africa has the largest area?","Algeria",["Nigeria","Egypt","South Africa"],"Algeria has been the largest African country by area since Sudan split in 2011."],
+  ["Geography","What is the capital of Egypt?","Cairo",["Alexandria","Luxor","Giza"],"Cairo sits on the River Nile."],
+  ["English","What is the plural of “child”?","Children",["Childs","Childrens","Childes"],"Child has an irregular plural."],
+  ["English","What is the past tense of “go”?","Went",["Goed","Gone","Going"],"“Went” is the simple past; “gone” is the past participle."],
+  ["English","Which word means the opposite of “ancient”?","Modern",["Old","Historic","Antique"],"Ancient means very old, so modern is its opposite."],
+  ["Maths","What is 12 × 12?","144",["124","122","154"],"12 × 12 = 144. A dozen dozens is called a gross."],
+  ["Maths","What is the square root of 81?","9",["8","7","11"],"9 × 9 = 81."],
+  ["Maths","How many sides does a hexagon have?","6",["5","7","8"],"Hex means six."],
+  ["Maths","What is 15% of 200?","30",["15","20","35"],"10% of 200 is 20 and 5% is 10, so 15% is 30."],
+];
+function quizView() {
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Quick Quiz</h1><p>Ten random questions. Pick an answer to see the explanation.</p></div>
+  <div class="stack"><div class="tabs" id="qc" role="group" aria-label="Topic"></div><section class="card stack" id="qb"></section></div>`;
+  const CATS = ["All topics", "Ghana", "Science", "Geography", "English", "Maths"];
+  let cat = store.get("q-cat", "All topics"), qs, i, score, done;
+  function begin() {
+    $("#qc").innerHTML = CATS.map(c => `<button data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join("");
+    qs = shuffle(BANK.filter(q => cat === "All topics" || q[0] === cat)).slice(0, 10).map(([c, q, a, w, ex]) => ({ c, q, a, ex, o: shuffle([a, ...w]) })); i = 0; score = 0; show();
+  }
+  function show() {
+    const b = $("#qb");
+    if (i >= qs.length) { const rounds = store.get("q-rounds", 0) + 1; store.set("q-rounds", rounds); award("quizFirst"); if (score === qs.length && qs.length === 10) award("quizPerfect"); if (rounds >= 5) award("quiz5"); played("q"); const k = "q-best-" + cat, prev = store.get(k, 0); if (score > prev) store.set(k, score);
+      b.innerHTML = `<div class="result"><div class="small muted">You scored</div><div class="big num">${score}/${qs.length}</div><div>${score === qs.length ? "Perfect round!" : score >= qs.length * .7 ? "Great work." : "Keep practising, you will get there."}</div><div class="small muted">Best for ${esc(cat)}: ${Math.max(prev, score)}/10</div><button class="btn" id="re">Play again</button></div>`; $("#re").onclick = begin; return; }
+    const q = qs[i]; done = false;
+    b.innerHTML = `<div class="row"><span class="cat">${esc(q.c)}</span><span class="small muted num">Question ${i + 1} of ${qs.length} · Score ${score}</span></div><div class="bar"><i style="width:${i / qs.length * 100}%"></i></div>
+      <div class="q">${esc(q.q)}</div><div class="opts">${q.o.map((o, n) => `<button class="opt" data-n="${n}">${esc(o)}</button>`).join("")}</div><div id="fb" role="status" aria-live="polite"></div>`;
+    b.querySelector(".opts").onclick = e => {
+      const el = e.target.closest(".opt"); if (!el || done) return; done = true; const pick = q.o[+el.dataset.n], ok = pick === q.a; if (ok) score++;
+      b.querySelectorAll(".opt").forEach(x => { x.disabled = true; const t = q.o[+x.dataset.n]; if (t === q.a) x.classList.add("right"); else if (x === el) x.classList.add("wrong"); });
+      $("#fb").innerHTML = `<div class="stack" style="gap:10px"><div><b>${ok ? "Correct." : "Not quite."}</b> ${esc(q.ex)}</div><button class="btn" id="nx">${i + 1 === qs.length ? "See result" : "Next question"}</button></div>`;
+      $("#nx").onclick = () => { i++; show(); }; $("#nx").focus();
+    };
+  }
+  $("#qc").onclick = e => { const b = e.target.closest("button"); if (b) { cat = b.dataset.c; store.set("q-cat", cat); begin(); } };
+  cleanup = () => {}; begin();
+}
+
+/* ================= OWARE (Abapa rules) ================= */
+/* Pits 0-5 belong to South, 6-11 to North. Seeds are sown in increasing index order, which is clockwise on the board as drawn. */
+const owOwner = i => i < 6 ? 0 : 1;
+const owRow = (b, s) => { let t = 0; for (let i = s * 6; i < s * 6 + 6; i++) t += b[i]; return t; };
+/* Relay sowing: if the last seed lands in a pit that already had seeds, lift that pit and keep sowing,
+   until the last seed lands in an empty pit. Any pit that reaches exactly 4 seeds is captured by the player who sowed it, on either side. If that happens on the last seed, the move ends. */
+function owPlay(b0, i, s, rec, st0) {
+  const b = b0.slice(), caps = [0, 0], list = [], frames = rec ? [] : null; let start = i, last = i, laps = 0;
+  const cur = () => [st0[0] + caps[0], st0[1] + caps[1]];
+  for (;;) {
+    let n = b[start], j = start, took = false; b[start] = 0;
+    if (rec) frames.push({ b: b.slice(), hl: start, capd: [], pause: laps ? 380 : 0, st: cur() });
+    while (n > 0) {
+      j = (j + 1) % 12; if (j === start) continue; b[j]++; n--; took = false;
+      if (b[j] === 4) { if (rec) frames.push({ b: b.slice(), hl: j, capd: [j], pause: 450, st: cur() }); caps[s] += 4; list.push(j); b[j] = 0; took = true; }
+      if (rec) frames.push({ b: b.slice(), hl: j, capd: [], st: cur() });
+    }
+    last = j;
+    if (took) break;
+    if (b[j] > 1 && ++laps < 60) { start = j; continue; }
+    break;
+  }
+  return { b, last, caps, list, frames };
+}
+function owMoves(S) {
+  const s = S.turn, o = 1 - s, out = [];
+  for (let i = s * 6; i < s * 6 + 6; i++) if (S.b[i] > 0) out.push(i);
+  if (owRow(S.b, o) === 0) return out.filter(i => owRow(owApply(S, i).b, o) > 0); /* you must feed an empty opponent */
+  return out;
+}
+function owApply(S, i, rec) {
+  const s = S.turn, r = owPlay(S.b, i, s, rec, S.st), st = [S.st[0] + r.caps[0], S.st[1] + r.caps[1]], tot = r.caps[0] + r.caps[1];
+  return { b: r.b, st, lc: r.list.length ? s : (S.lc >= 0 ? S.lc : -1), turn: 1 - s, quiet: tot ? 0 : S.quiet + 1, cap: r.caps[s], capOpp: r.caps[1 - s], capped: r.list, last: r.last, frames: r.frames };
+}
+function owFinal(S, moves) {
+  if (S.st[0] >= 25 || S.st[1] >= 25) return S.st;
+  const left = owRow(S.b, 0) + owRow(S.b, 1);
+  if (!moves.length || S.quiet >= 80 || left <= 5) { const w = S.lc >= 0 ? S.lc : 1 - S.turn, st = S.st.slice(); st[w] += left; return st; } /* the last seeds go to whoever won the previous seeds */
+  return null;
+}
+function owEval(S) {
+  const s = S.turn, o = 1 - s, weak = r => { let w = 0; for (let i = r * 6; i < r * 6 + 6; i++) if (S.b[i] === 3) w++; return w; };
+  return (S.st[s] - S.st[o]) * 100 + (owRow(S.b, s) - owRow(S.b, o)) * 2;
+}
+function owSearch(S, depth, alpha, beta, ctx) {
+  if ((++ctx.nodes & 255) === 0 && Date.now() > ctx.end) ctx.out = true; if (ctx.out) return 0;
+  const moves = owMoves(S), fin = owFinal(S, moves);
+  if (fin) { const d = fin[S.turn] - fin[1 - S.turn]; return d > 0 ? 50000 + depth + d : d < 0 ? -50000 - depth + d : 0; }
+  if (depth <= 0) return owEval(S);
+  let best = -Infinity;
+  for (const i of moves) { const v = -owSearch(owApply(S, i), depth - 1, -beta, -alpha, ctx); if (ctx.out) return 0; if (v > best) best = v; if (best > alpha) alpha = best; if (alpha >= beta) break; }
+  return best;
+}
+function owThink(S, level, ms) {
+  const moves = owMoves(S); if (moves.length <= 1) return moves[0];
+  if (level === 1 && Math.random() < 0.4) return moves[R(0, moves.length - 1)];
+  const cfg = [{ d: 3, t: 80 }, { d: 8, t: 500 }, { d: 18, t: 1500 }][level - 1], ctx = { end: Date.now() + (ms || cfg.t), out: false, nodes: 0 };
+  let best = moves[0], order = moves.slice();
+  for (let d = 1; d <= cfg.d; d++) {
+    let alpha = -Infinity, cur = null; const sc = [];
+    for (const i of order) { const v = -owSearch(owApply(S, i), d - 1, -Infinity, -alpha, ctx); if (ctx.out) break; sc.push([i, v]); if (v > alpha) { alpha = v; cur = i; } }
+    if (ctx.out) break; best = cur; order = sc.slice().sort((x, y) => y[1] - x[1]).map(x => x[0]); if (alpha > 40000) break;
+  }
+  return best;
+}
+const SEEDC = ["#e4b04a", "#c8602f", "#6aa3d9", "#8ccf6a", "#d9d2c0"];
+const seedHTML = (n, id) => { let h = ""; const m = Math.min(n, 32); for (let k = 0; k < m; k++) { const rad = 36 * Math.sqrt((k + .6) / Math.max(m, 8)) + (k ? 0 : 0), a = k * 2.39996 + id; h += `<i class="sd" style="left:${50 + rad * Math.cos(a)}%;top:${50 + rad * Math.sin(a)}%;background:${SEEDC[(k * 3 + id) % 5]}"></i>`; } return h; };
+
+function owareView() {
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Oware</h1><p>The classic seed-sowing game. Capture 25 of the 48 seeds to win.</p></div>
+  <div class="stack">
+    <section class="card setup">
+      <div class="grp"><small>Mode</small><div class="tabs" id="om"><button data-v="cpu">Vs computer</button><button data-v="two">Two players</button></div></div>
+      <div class="grp" id="ol"><small>Computer level</small><div class="tabs" id="olv"><button data-v="1">Easy</button><button data-v="2">Medium</button><button data-v="3">Hard</button></div></div>
+      <div class="grp" id="os"><small>You play</small><div class="tabs" id="osd"><button data-v="0">First</button><button data-v="1">Second</button></div></div>
+    </section>
+    <div class="status" id="ost" role="status" aria-live="polite"></div>
+    <div class="ow-wrap">
+      <div class="ow-store" id="stTop"></div>
+      <div class="frame ow"><div class="ow-grid" id="owg"></div></div>
+      <div class="ow-store" id="stBot"></div>
+    </div>
+    <div class="acts"><button class="btn ghost" id="onew">New game</button><button class="btn ghost" id="ohint">Hint</button><button class="btn ghost" id="osnd" aria-pressed="true">Sound</button></div>
+    <section class="card"><div class="row"><h2 style="font-size:17px">Record</h2><div class="stat"><div><small>Won</small><b class="num" id="ow">0</b></div><div><small>Lost</small><b class="num" id="ol2">0</b></div></div></div></section>
+    <section class="card"><details class="rules"><summary>How to play</summary><ul>
+      <li>Each side owns the six pits in front of them. Every pit starts with 4 seeds.</li>
+      <li>On your turn, pick one of your pits, lift all its seeds and sow them one by one into the following pits, going clockwise around the board. If a pit has 12 or more seeds, skip the pit you started from.</li>
+      <li>Keep sowing: if your last seed lands in a pit that already had seeds, lift all the seeds in that pit and sow them on. Carry on until the last seed lands in an empty pit.</li>
+      <li>Whenever your sowing makes a pit reach exactly 4 seeds, on either side of the board, you capture those 4 seeds into your store.</li>
+      <li>If the last seed you sow makes a pit 4, the move ends.</li>
+      <li>If your opponent has no seeds, you must make a move that gives them some. If no move can, the game ends.</li>
+      <li>First to capture 25 seeds wins. 24 each is a draw.</li>
+      <li>When 5 or fewer seeds are left on the board, or no move is possible, or 80 moves pass with no capture, the game ends and the last seeds go to the player who made the most recent capture.</li></ul></details></section>
+  </div>`;
+  let mode = store.get("ow-mode", "cpu"), level = store.get("ow-lv", 2), human = store.get("ow-side", 0), rec = store.get("ow-rec", { w: 0, l: 0 });
+  let soundOn = true, g, timer = 0, anim = 0;
+  const cpuSide = () => 1 - human, isCpu = () => mode === "cpu" && g.S.turn === cpuSide();
+  const nameOf = s => mode === "cpu" ? (s === human ? "You" : "Computer") : (s === 0 ? "South" : "North");
+  const rotated = () => mode === "cpu" && human === 1;
+  function init() { clearTimeout(timer); clearTimeout(anim); g = { capN: [0, 0], S: { b: Array(12).fill(4), st: [0, 0], lc: -1, turn: 0, quiet: 0 }, over: null, busy: false, disp: null, msg: "", hint: null, last: -1 }; next(); }
+  function status(t, cls = "") { const s = $("#ost"); s.textContent = t; s.className = "status " + cls; }
+  function paint() {
+    document.querySelectorAll("#om button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === mode));
+    document.querySelectorAll("#olv button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === level));
+    document.querySelectorAll("#osd button").forEach(x => x.setAttribute("aria-pressed", +x.dataset.v === human));
+    $("#ol").hidden = $("#os").hidden = mode !== "cpu"; $("#ohint").hidden = false; $("#osnd").setAttribute("aria-pressed", soundOn);
+    $("#ow").textContent = rec.w; $("#ol2").textContent = rec.l;
+    const D = g.disp || { b: g.S.b, st: g.S.st, hl: g.last, capd: [] }, rot = rotated();
+    const top = rot ? [0, 1, 2, 3, 4, 5] : [6, 7, 8, 9, 10, 11], bot = rot ? [11, 10, 9, 8, 7, 6] : [5, 4, 3, 2, 1, 0];
+    const legal = !g.over && !g.busy && !isCpu() ? owMoves(g.S) : [];
+    const pit = i => `<button class="pit ${legal.includes(i) ? "ok" : ""} ${D.hl === i ? "hl" : ""} ${D.capd.includes(i) ? "capd" : ""} ${g.hint === i ? "hint" : ""}" data-i="${i}" aria-label="${owOwner(i) === 0 ? "South" : "North"} pit, ${D.b[i]} seeds">${seedHTML(D.b[i], i)}<span class="cnt">${D.b[i]}</span></button>`;
+    $("#owg").innerHTML = top.map(pit).join("") + bot.map(pit).join("");
+    const topSide = rot ? 0 : 1, botSide = 1 - topSide;
+    const store = (el, s) => { el.className = "ow-store" + (g.S.turn === s && !g.over ? " on" : ""); el.innerHTML = `<span class="nm">${nameOf(s)}</span><span class="muted small">Captured</span><b class="num">${D.st[s]}</b><span class="bar" style="flex:1"><i style="width:${Math.min(100, D.st[s] / 25 * 100)}%"></i></span><span class="muted small num">of 25</span>`; };
+    store($("#stTop"), topSide); store($("#stBot"), botSide);
+    if (g.over) { const f = g.over, w = f[0] > f[1] ? 0 : f[1] > f[0] ? 1 : -1; status(w < 0 ? `Draw at ${f[0]} each.` : (mode === "cpu" ? (w === human ? "You win! " : "The computer wins. ") : nameOf(w) + " wins. ") + `Final score ${f[w]} to ${f[1 - w]}.`, w < 0 ? "" : mode === "cpu" && w !== human ? "lose" : "win"); }
+    else if (g.busy && isCpu()) status("Computer is thinking…");
+    else if (g.busy) status(g.msg || "Sowing…");
+    else { const feed = owRow(g.S.b, 1 - g.S.turn) === 0; status((g.msg ? g.msg + " " : "") + (mode === "cpu" ? "Your move." : nameOf(g.S.turn) + " to move.") + (feed ? " Your opponent has no seeds: you must feed them." : "")); }
+  }
+  function next() {
+    g.busy = false; g.hint = null; const moves = owMoves(g.S), fin = owFinal(g.S, moves);
+    if (fin) { g.over = fin; if (mode === "cpu") { const w = fin[0] > fin[1] ? 0 : fin[1] > fin[0] ? 1 : -1; if (w === human) { rec.w++; award("owWin"); if (level === 3) award("owHard"); } else if (w >= 0) rec.l++; store.set("ow-rec", rec); } played("o"); }
+    paint();
+    if (!g.over && isCpu()) { g.busy = true; paint(); timer = setTimeout(() => { const i = owThink(g.S, level); play(i); }, 450); }
+  }
+  function play(i) {
+    const S = g.S, side = S.turn, r = owApply(S, i, true); g.busy = true; g.hint = null;
+    const fr = r.frames;
+    g.msg = (side === human || mode === "two" ? nameOf(side) : "Computer") + " sowed" + (r.cap ? " and took " + r.cap + "." : ".") + (r.capOpp ? " " + nameOf(1 - side) + " got " + r.capOpp + " from your sowing." : "");
+    let k = 0;
+    const step = () => { if (k < fr.length) { const f = fr[k++]; g.disp = f; sound(soundOn, f.capd.length ? "cap" : "mv"); paint(); anim = setTimeout(step, f.pause ? Math.min(f.pause, 380) : Math.max(30, Math.min(190, 4500 / fr.length))); } else { g.disp = null; g.S = r; g.last = r.last; if (r.cap) { g.capN[side]++; if ((mode === "two" || side === human) && g.capN[side] >= 5) award("owBig"); } next(); } };
+    step();
+  }
+  $("#owg").onclick = e => {
+    const el = e.target.closest(".pit"); if (!el || g.over || g.busy || isCpu()) return; const i = +el.dataset.i, moves = owMoves(g.S);
+    if (moves.includes(i)) return play(i);
+    if (owOwner(i) !== g.S.turn) return status("That pit belongs to your opponent. Choose one of yours.");
+    if (g.S.b[i] === 0) return status("That pit is empty. Choose a pit with seeds.");
+    status("You must choose a move that gives your opponent seeds.");
+  };
+  const opt = fn => e => { const b = e.target.closest("button"); if (!b) return; fn(b.dataset.v); init(); };
+  $("#om").onclick = opt(v => { mode = v; store.set("ow-mode", v); });
+  $("#olv").onclick = opt(v => { level = +v; store.set("ow-lv", level); });
+  $("#osd").onclick = opt(v => { human = +v; store.set("ow-side", human); });
+  $("#onew").onclick = init;
+  $("#osnd").onclick = () => { soundOn = !soundOn; paint(); };
+  $("#ohint").onclick = () => { if (g.over || g.busy || isCpu()) return; status("Looking for a good move…"); setTimeout(() => { g.hint = owThink(g.S, 3, 600); g.msg = ""; paint(); }, 30); };
+  cleanup = () => { clearTimeout(timer); clearTimeout(anim); };
+  init();
+}
+
+/* ================= WORD ================= */
+const SHARE_TEXT = `Don't waste your life.
+
+There is a day coming when you will stand before a holy God. No matter what you are doing, a life without a relationship with Christ is a wasted life.
+
+"Seek first the kingdom of God and his righteousness, and all these things will be added to you." (Matthew 6:33)
+
+You may fall, but you do not have to stay in your sin. Go to Him today and He will forgive you. There is now no condemnation for those who are in Christ Jesus. (Romans 8:1)
+
+Give Him your whole life today. Amen. 🙏`;
+function wordView() {
+  const v = (t, c) => `<blockquote class="verse">${t}<cite>${c}</cite></blockquote>`;
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Don't Waste Your Life</h1><p>A morning message, edited from the spoken sermon.</p></div>
+  <article class="prose">
+    <p>I know it is very hard, but let us try, because there is a day coming. On that day you will no longer be able to breathe. The spirit that was in you, the one given free will, will stand before a holy God. When that day comes, what will you tell Jesus Christ? That you came on earth just to waste your life?</p>
+    <p>Brethren, do not come on this earth to waste your life. If you do not have Christ, you are wasting it. No matter what you are doing, if you have no relationship with Christ, you are wasting your time.</p>
+    <p>This morning I came as a brother and a friend, to tell all of us that one day is coming, and it is at hand. It is the day you are dead, the day you are sick and cannot do anything. If that day came right now and my name was not written in the book of life, what would I do? Heaven and hell are not a joke. If you think people are only deceiving you, they are not. It will surely come.</p>
+    <h2>Seek first the kingdom</h2>
+    ${v("Seek first the kingdom of God and his righteousness, and all these things will be added to you.", "Matthew 6:33")}
+    <p>Everything else is temporary. The pleasures we hold on to will pass, and then what will we do?</p>
+    <h2>The Lord knows those who are his</h2>
+    ${v("The Lord knows those who are his.", "2 Timothy 2:19")}
+    <p>Continue in your sin if you want. Continue doing the thing you call a pleasure, the thing everyone is doing. But the day will come, and that day is your end. If you think you are deceiving the Lord, that is your own cup of tea, because he knows those who are his. And if you are his, you must turn away from sin.</p>
+    ${v("Don't you know that friendship with the world is enmity against God?", "James 4:4")}
+    <h2>Come to him today</h2>
+    <p>Jesus is always ready for us, even when we are sinners. So do not let today be a waste. Decide that today you will meet Christ. Today you will give him your life and surrender whatever you think is a pleasure. You can leave your sin. If the apostles could, even though the closest of them sinned against Jesus, how much more can we?</p>
+    <p>Yes, you may fall. But you must not remain in your sin. If you stumble, like accidentally stepping on your brother's foot, go to the Lord and plead with him: Lord, forgive me. He is always ready to forgive.</p>
+    ${v("There is therefore now no condemnation for those who are in Christ Jesus.", "Romans 8:1")}
+    <p>If you take that bold decision right now, there will be no condemnation for you, whatever kind of sin you think you have committed. Say it from your heart: Lord, I want you to be my master. I do not want to serve two masters, and I do not want to give my life to earthly pleasures.</p>
+    <h2>A relationship, not a performance</h2>
+    <p>It is not about ordination, and it is not about how well you sing to him. It is about the relationship, giving him your entire life. That is the only thing that matters. He came to earth as a sinless man to die for our sins, and sinful men killed him. Let that great sacrifice matter to you this morning.</p>
+    <h2>Prayer</h2>
+    <p>Lord, I want to turn away from my sins, from the things I call pleasant and say give me happiness, but that are against you. I will seek you and follow you. Have mercy on each soul here. Let this morning bring transformation and a fruitful life. Write our names in the book of life, so that when you descend in your glory we will not be disqualified, but will be called sons of God. Give us a passion to go out and win souls, because evangelism is the heartbeat of Christ. We thank you, Jesus, for giving us life again. In your mighty name we pray. Amen.</p>
+  </article>
+  <section class="card stack" style="margin-top:24px;max-width:65ch">
+    <div class="row"><h2 style="font-size:18px">Share this message</h2><button class="btn" id="cp">Copy message</button></div>
+    <textarea class="share" id="sh" readonly aria-label="Message to share"></textarea><div class="small muted" id="cps" role="status"></div>
+  </section>`;
+  const t = $("#sh"); t.value = SHARE_TEXT;
+  $("#cp").onclick = () => { const ok = () => $("#cps").textContent = "Copied. Paste it into WhatsApp or Facebook.", bad = () => { t.focus(); t.select(); $("#cps").textContent = "Select and copy the text above."; }; (navigator.clipboard ? navigator.clipboard.writeText(SHARE_TEXT) : Promise.reject()).then(ok, bad); };
+}
+
+/* ================= AWARDS ================= */
+function awardsView() {
+  const n = Object.keys(won).length, tot = AWARDS.length, GN = { d: "Draughts", o: "Oware", m: "Math Sprint", r: "Memory Match", q: "Quick Quiz", a: "Overall" };
+  $("#view").innerHTML = `<a class="back" href="#games">← All games</a>
+  <div class="head"><h1>Awards</h1><p>${n} of ${tot} unlocked.</p><div class="bar" style="margin-top:10px"><i style="width:${n / tot * 100}%"></i></div></div>
+  <div class="stack">${["d", "o", "m", "r", "q", "a"].map(g => `<section><h2 style="font-size:18px;margin:6px 0 10px">${GN[g]}</h2><div class="aw-grid">${AWARDS.filter(a => a.g === g).map(a => `<div class="card aw ${won[a.id] ? "" : "locked"}">${medal(g, !won[a.id])}<div><h3>${esc(a.n)}</h3><p>${esc(a.d)}</p>${won[a.id] ? `<div class="got">Unlocked ${new Date(won[a.id]).toLocaleDateString([], { dateStyle: "medium" })}</div>` : ""}</div></div>`).join("")}</div></section>`).join("")}</div>`;
+}
+
+/* ================= ROUTER ================= */
+const ROUTES = { games: hubView, draughts: draughtsView, math: mathView, memory: memoryView, oware: owareView, quiz: quizView, word: wordView, awards: awardsView };
+const TITLES = { games: "Play and Learn Games", draughts: "Draughts", math: "Math Sprint", memory: "Memory Match", oware: "Oware", quiz: "Quick Quiz", word: "Do Not Waste Your Life", awards: "Awards" };
+function route() {
+  cleanup(); cleanup = () => {};
+  const id = (location.hash || "#games").slice(1), key = ROUTES[id] ? id : "games";
+  if (key === "games") $("#view").innerHTML = hubView(); else ROUTES[key]();
+  document.title = key === "games" ? TITLES.games : TITLES[key] + " · Play and Learn";
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route); route();
+</script>
+
+</body></html>
